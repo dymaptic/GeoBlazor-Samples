@@ -199,6 +199,7 @@ public partial class NavMenu
         new("swipe", "Swipe Widget", "oi-arrow-thick-left", Category: Categories.Widgets),
         new("new-widgets", "New Widgets", "oi-layers", Category: Categories.Widgets),
         new("time-slider", "Time Slider", "oi-vertical-align-center", Category: Categories.Widgets),
+        new("histogram-widget", "Histogram Widget", "oi-bar-chart", Category: Categories.Widgets),
         new("search-custom-source", "Custom Search", "oi-magnifying-glass", Category: Categories.Widgets),
         new("print-widget", "Print Widgets", "oi-print", Category: Categories.Widgets),
         new("custom-popup-content", "Custom Popup Content", null, "customPopup.svg", Category: Categories.Widgets),
