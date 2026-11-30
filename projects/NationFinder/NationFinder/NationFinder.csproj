@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NationFinder.Client\NationFinder.Client.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="9.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>

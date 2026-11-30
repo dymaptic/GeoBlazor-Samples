@@ -418,7 +418,7 @@ else
 
     private async Task OnListItemCreated(ListItemModifierEvent evt)
     {
-        LayerListListItem item = evt.Item;
+        ListItem item = evt.Item;
         Console.WriteLine($"ListItem created for layer {item.Title} with id {item.Id}");
         await item.SetVisibility(false);
         _listItemsCreated++;

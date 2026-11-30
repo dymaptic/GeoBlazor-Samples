@@ -55,7 +55,7 @@ Official GeoBlazor sample apps, one merged set for the single `dymaptic.GeoBlazo
 - `dymaptic.GeoBlazor.Sample.WebApp` — Blazor Web App host (Server + WASM with `.Client` project). This is the deployed host: it also serves the `/proxy` endpoint that WFS, WMS, and OGC pages rely on.
 - `dymaptic.GeoBlazor.Sample.Maui` — MAUI hybrid host
 - `dymaptic.GeoBlazor.Sample.OAuth` / `dymaptic.GeoBlazor.Sample.TokenRefresh` — Auth-specific samples
-- `Dockerfile.server` and `nginx.conf` — container and static-hosting files
+- `Dockerfile.server` — container image for the Web App sample host
 
 A new page goes in `Sample.Shared/Pages` with an entry in `Shared/NavMenu.razor.cs`. Every router must wrap `RouteView` in `<CascadingValue Name="PageRouteData" ...>`, because `MainLayout` and `SourceNav` require it.
 

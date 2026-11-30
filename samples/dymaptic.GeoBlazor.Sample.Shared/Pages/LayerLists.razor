@@ -74,9 +74,9 @@
 
     private async Task OnListItemCreated(ListItemModifierEvent evt)
     {
-        LayerListListItem item = evt.Item;
+        ListItem item = evt.Item;
         await item.SetVisibility(true);
-        await item.SetPanel(new LayerListListItemPanel(content: [LayerListListItemPanelContentValue.Legend]));
+        await item.SetPanel(new ListItemPanelWidget(content: [LayerListListItemPanelContentValue.Legend]));
         if (item.Title?.StartsWith("Transit") ?? false)
         {
             await item.SetTitle($"Mass {item.Title}");

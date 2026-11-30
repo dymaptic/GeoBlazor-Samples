@@ -188,10 +188,10 @@
 
     private async Task OnListItemCreated(ListItemModifierEvent evt)
     {
-        LayerListListItem listItem = evt.Item;
+        ListItem listItem = evt.Item;
         if (listItem.LayerId == _layer?.Id)
         {
-            await listItem.SetPanel(new LayerListListItemPanel(open: true, icon: "map", containerId: "rendererDiv"));
+            await listItem.SetPanel(new ListItemPanelWidget(open: true, icon: "map", containerId: "rendererDiv"));
             await listItem.SetOpen(true);
             _listItemsSet = true;
         }

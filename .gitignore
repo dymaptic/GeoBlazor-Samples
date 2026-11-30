@@ -375,3 +375,6 @@ local.props
 # Local pre-release GeoBlazor packages (see nuget.config)
 /geoblazor_local/*
 !/geoblazor_local/.gitkeep
+
+# Project-reference build output (UseProjectReferences=true sets ArtifactsPath here)
+/.artifacts/
