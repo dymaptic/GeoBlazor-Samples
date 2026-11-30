@@ -176,6 +176,7 @@ public partial class NavMenu
         new("clustering", "Clustering", "oi-fullscreen-exit", Category: Categories.Visualization),
         new("clustering-popups", "Clustering Popups", "oi-fullscreen-enter", Category: Categories.Visualization),
         new("cluster-pie-charts", "Pie Chart Clusters", "oi-pie-chart", Category: Categories.Visualization),
+        new("slider-visualization", "Slider Visualization", "oi-contrast", Category: Categories.Visualization),
         new("binning", "Binning", "oi-grid-three-up", Category: Categories.Visualization),
         new("graphics-legend", "Graphics Legend", "oi-list-rich", Category: Categories.Visualization),
         new("geojson-styles", "GeoJSON Styles", "oi-brush", Category: Categories.Visualization),
