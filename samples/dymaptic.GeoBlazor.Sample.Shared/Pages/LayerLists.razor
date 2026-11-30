@@ -1,0 +1,87 @@
+﻿@page "/layer-lists"
+@inherits SamplePage
+@inject IJSRuntime JsRuntime
+
+<PageTitle>LayerLists</PageTitle>
+<h1>LayerLists</h1>
+<p class="instructions">
+    A simple demo of loading multiple layers into the LayerList widget.
+</p>
+<p class="instructions">
+    Select the right arrow to open the sublayers within the layer.
+</p>
+<p class="instructions">
+    Select the "eye" icons to toggle a layer's visibility on the basemap.
+</p>
+<p class="instructions">
+    Select the "legend" icon to open the legend for that layer.
+</p>
+
+@if (_windowWidth is not null)
+{
+    if (_windowWidth >= 800)
+    {
+        <SceneView Class="map-view">
+            <WebScene>
+                <PortalItem PortalItemId="adfad6ee6c6043238ea64e121bb6429a" />
+            </WebScene>
+            <LayerListWidget Position="OverlayPosition.TopRight" OnListItemCreatedFunction="OnListItemCreated" />
+        </SceneView>
+    }
+    else // for mobile, move the widget off of the map so you can see the whole map
+    {
+        <div id="widget-holder" />
+        <SceneView Class="map-view">
+            <WebScene>
+                <PortalItem PortalItemId="adfad6ee6c6043238ea64e121bb6429a" />
+            </WebScene>
+            <LayerListWidget ContainerId="widget-holder" OnListItemCreatedFunction="OnListItemCreated" />
+        </SceneView>
+    }
+}
+
+@code {
+
+    public override List<NavMenu.PageLink> PageLinks =>
+    [
+        new("https://developers.arcgis.com/javascript/latest/api-reference/esri-widgets-LayerList.html", "ArcGIS Maps SDK for JavaScript"),
+        new("https://www.arcgis.com/home/item.html?id=adfad6ee6c6043238ea64e121bb6429a", "San Francisco - Urban Planning Web Scene")
+    ];
+
+    public override string Description =>
+        "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates the LayerList widget " +
+        "from the ArcGIS Maps SDK for JavaScript exposed through GeoBlazor's LayerListWidget Razor component. " +
+        "The page shows a 3D San Francisco urban planning web scene loaded from an ArcGIS Online portal item, " +
+        "containing multiple layers including transit, buildings, and zoning. " +
+        "On wide screens, the LayerList widget is anchored in the upper-right corner of the SceneView; on " +
+        "narrow mobile layouts it is rendered in a separate container above the scene so the map remains fully visible. " +
+        "Inside the widget, each layer has a right-arrow toggle to reveal sublayers, an eye icon to toggle " +
+        "visibility on the basemap, and a legend icon to expand the layer's symbology. " +
+        "An OnListItemCreated handler customizes each list item by enabling visibility, attaching a legend panel, " +
+        "and prefixing 'Mass ' to any layer titled 'Transit'. " +
+        "The sample is intended to demonstrate building an interactive layer manager in a Blazor application " +
+        "without writing JavaScript.";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        int? oldWidth = _windowWidth;
+        _windowWidth = await JsRuntime.InvokeAsync<int>("window.getWidth");
+        if (oldWidth != _windowWidth)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task OnListItemCreated(ListItemModifierEvent evt)
+    {
+        ListItem item = evt.Item;
+        await item.SetVisibility(true);
+        await item.SetPanel(new ListItemPanelWidget(content: [LayerListListItemPanelContentValue.Legend]));
+        if (item.Title?.StartsWith("Transit") ?? false)
+        {
+            await item.SetTitle($"Mass {item.Title}");
+        }
+    }
+
+    private int? _windowWidth;
+}
