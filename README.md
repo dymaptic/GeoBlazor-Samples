@@ -72,6 +72,17 @@ Passing `/p:UseProjectReferences=true` on the command line only affects that bui
 
 Reload the solution afterwards. This applies to plain `dotnet build` too, so the command-line flags above become unnecessary.
 
+#### When restore can't find `dymaptic.GeoBlazor`
+
+By default the samples reference the merged `dymaptic.GeoBlazor` package with `Version="*"`. Until that package is published to nuget.org, or packed into `geoblazor_local`, restore fails with `Unable to find package dymaptic.GeoBlazor`. The IDE then reports follow-on errors, such as a missing `obj\...\GeneratedMSBuildEditorConfig.editorconfig`, because the design-time build never ran. To fix this, add the `local.props` above so the samples build against the sibling GeoBlazor source instead. You can then run a sample normally, for example:
+
+```bash
+cd samples/dymaptic.GeoBlazor.Sample.WebApp/dymaptic.GeoBlazor.Sample.WebApp
+dotnet run --launch-profile https
+```
+
+The first build compiles the library and its JavaScript too, so expect it to take several minutes.
+
 ### Testing a Pre-Release Package
 
 `nuget.config` includes a `geoblazor_local` feed at `./geoblazor_local`. Pack the library into that folder to build the samples against a package that is not on nuget.org yet.

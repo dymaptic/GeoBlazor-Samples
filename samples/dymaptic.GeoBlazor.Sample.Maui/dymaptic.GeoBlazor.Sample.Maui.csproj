@@ -24,6 +24,9 @@
 		<!-- Versions -->
 		<ApplicationDisplayVersion>1.2.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
+		<!-- MAUI derives Version from ApplicationDisplayVersion on some heads only; pin it so every TFM agrees
+		     (otherwise IDE/NuGet evaluation fails: "PackageVersion ... had the following values: 1.0.0, 1.2.0"). -->
+		<Version>$(ApplicationDisplayVersion)</Version>
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">14.2</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">14.0</SupportedOSPlatformVersion>
