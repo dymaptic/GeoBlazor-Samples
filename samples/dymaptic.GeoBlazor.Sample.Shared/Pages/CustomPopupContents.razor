@@ -31,10 +31,8 @@
                 <CustomContent Creator="@($"<img src='{_logoUrl}' width='150' alt='GeoBlazor Logo' />")" />
                 <CustomContent>
                     <SearchWidget IncludeDefaultSources="false"
-                                  LocationEnabled="false"
-                                  PopupEnabled="true"
-                                  SearchAllEnabled="false"
-                                  SuggestionsEnabled="true"
+                                  LocationDisabled="true"
+                                  SearchAllDisabled="true"
                                   OnSelectResult="OnSelectResult">
                         <LayerSearchSource LayerId="_schoolsLayer?.Id"
                                            SearchFields="@( ["state_name"])"

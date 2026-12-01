@@ -8,7 +8,7 @@
 </p>
 
 <MapView @ref="_mapView" Class="map-view" Longitude="-117.18" Latitude="34.06" Zoom="14"
-         OnClick="OnClick" Style="padding-right: 380px">
+         OnViewClick="OnClick" Style="padding-right: 380px">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisDarkGrayBase" />
@@ -29,7 +29,7 @@
             </FormTemplate>
         </FeatureFormWidget>
         <FeatureTemplatesWidget ContainerId="addTemplatesDiv" Layers="@([_featureLayer])"
-                                OnSelect="OnTemplateSelected"/>
+                                OnSelectTemplate="OnTemplateSelected"/>
     }
     
     <CustomOverlay @ref="_sidebar" Position="OverlayPosition.Manual">
@@ -140,9 +140,16 @@
         }
     }
 
-    private async Task OnTemplateSelected(FeatureTemplatesSelectEvent selectEvent)
+    private async Task OnTemplateSelected(SelectTemplateEvent selectEvent)
     {
-        AttributesDictionary attributes = selectEvent.Template!.Prototype!.Attributes;
+        // The selected list item wraps either a FeatureTemplate or a SharedTemplateMetadata; this layer only has
+        // feature templates, whose prototype graphic carries the default attributes for a new feature.
+        if (selectEvent.Template.Template is not FeatureTemplate { Prototype: { } prototype })
+        {
+            return;
+        }
+
+        AttributesDictionary attributes = prototype.Attributes;
         await UnselectFeature();
         await _mapView!.SetCursor("crosshair");
         await _mapView.AddReactiveListener<ClickEvent?>("click", async clickEvent =>

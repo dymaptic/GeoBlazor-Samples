@@ -81,16 +81,16 @@
 </div>
 <MapView @ref="_mapView" Style="height: 600px; width: 100%;" Zoom="1.5"
          OnViewRendered="OnViewRendered"
-         OnClick="SetFocusPoint">
+         OnViewClick="SetFocusPoint">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisStreets" />
         </Basemap>
         <GraphicsLayer @ref="_graphicsLayer" />
     </Map>
-    <LocateWidget GoToOverride="GoToOverride"
+    <LocateWidget OnGoToOverride="GoToOverride"
                   Position="OverlayPosition.TopLeft" />
-    <SearchWidget GoToOverride="GoToOverride"
+    <SearchWidget OnGoToOverride="GoToOverride"
                   Position="OverlayPosition.TopRight" />
 </MapView>
 
@@ -338,16 +338,19 @@
     }
    
     
-    private async void GoToOverride(GoToOverrideParameters parameters)
+    private async Task GoToOverride(View view, IGoToParameters parameters)
     {
-        if (parameters.Target.GoToTargetGeometry is Point point)
+        if (parameters.Target?.GoToTargetGeometry is Point point)
         {
             _focusPoint = point;
         }
+        else if (parameters.Target?.GoToTargetGraphic?.Geometry?.Extent is { } extent)
+        {
+            _focusPoint = await GeometryEngine.GetExtentCenter(extent);
+        }
         else
         {
-            Extent extent = parameters.Target.GoToTargetGraphic!.Geometry!.Extent!;
-            _focusPoint = await GeometryEngine.GetExtentCenter(extent);
+            return;
         }
         
         await _mapView!.SetCenter(_focusPoint!);

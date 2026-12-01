@@ -73,9 +73,9 @@ else
     }
     <SceneView @ref="_sceneView" Class="map-view"
                Style="@($"cursor: {_cursor};{(_isLoaded ? "" : " pointer-events: none;")}")"
-               OnClick="OnMapClicked"
+               OnViewClick="OnMapClicked"
                OnViewRendered="OnViewRendered"
-               OnLayerViewCreate="OnLayerViewCreated">
+               OnViewLayerviewCreate="OnLayerViewCreated">
         <Map>
             <Basemap>
                 <TileLayer @ref="_worldImageryBasemap" Title="World Imagery">

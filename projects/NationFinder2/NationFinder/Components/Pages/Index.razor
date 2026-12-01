@@ -35,7 +35,7 @@ else
                 PopupEnabled="false"
                 Title="Countries"
                 OutFields="@( ["COUNTRY"])">
-                    <PortalItem Id="ac80670eb213440ea5899bbf92a04998" />
+                    <PortalItem PortalItemId="ac80670eb213440ea5899bbf92a04998" />
                 </FeatureLayer>
             </Map>
         </MapView>
@@ -85,18 +85,18 @@ else
 
             <SceneView @ref="_guessSceneView" Class="map-view"
                     Style="@($"{(_isLoaded ? "" : " pointer-events: none;")}")"
-                    OnClick="OnMapClicked"
-                    OnLayerViewCreate="OnLayerViewCreated">
+                    OnViewClick="OnMapClicked"
+                    OnViewLayerviewCreate="OnLayerViewCreated">
                 <Map>
                     <Basemap>
                         <TileLayer @ref="_guessWorldImageryBasemap" Title="World Imagery">
-                            <PortalItem Id="10df2279f9684e4a9f6a7f08febac2a9" />
+                            <PortalItem PortalItemId="10df2279f9684e4a9f6a7f08febac2a9" />
                         </TileLayer>
                     </Basemap>
                     <GraphicsLayer @ref="_guessGraphicsLayer" />
                     <FeatureLayer @ref="_guessCountriesLayer" PopupEnabled="false" @Title="Countries"
                         OutFields="@(["COUNTRY"])">
-                        <PortalItem Id="ac80670eb213440ea5899bbf92a04998" />
+                        <PortalItem PortalItemId="ac80670eb213440ea5899bbf92a04998" />
                         <SimpleRenderer>
                             <SimpleFillSymbol Color="@(new MapColor(0, 100, 0, 0.1))">
                                 <Outline Color="@(new MapColor("lightblue"))" Width="2" />

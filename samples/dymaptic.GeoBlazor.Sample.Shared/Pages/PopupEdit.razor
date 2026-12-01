@@ -52,8 +52,17 @@
     <ExpandWidget Position="OverlayPosition.TopLeft" 
                   ExpandTooltip="Open for info"
                   CollapseTooltip="Close info"
-                  Expanded="true"
-                  HtmlContent="@_expandContent" />
+                  Expanded="true">
+        @* ExpandWidget renders <arcgis-expand> and slots its child content as the expanded panel. *@
+        <div style="width: 250px; padding: 13px;" class="esri-widget">
+            <h3>
+                Select a feature to display its popup
+            </h3>
+            <h4>
+                Edit the feature by clicking on the "Edit feature" action within the popup.
+            </h4>
+        </div>
+    </ExpandWidget>
 </MapView>
 
 @code {
@@ -147,14 +156,4 @@
     {
         FetchFeatures = true
     };
-    // lang=html
-    private readonly string _expandContent = 
-        @"<div style=""width: 250px; padding: 13px;"" class=""esri-widget"">
-              <h3>
-                  Select a feature to display its popup
-              </h3>
-              <h4>
-                  Edit the feature by clicking on the ""Edit feature"" action within the popup.
-              </h4>
-          </div>";
 }

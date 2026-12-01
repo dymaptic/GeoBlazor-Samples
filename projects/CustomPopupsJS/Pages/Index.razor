@@ -3,8 +3,11 @@
 <PageTitle>Index</PageTitle>
 
 <div>
-    <MapView @ref="mapView" OnMapRendered="OnMapRenderedHandler" Longitude="_longitude" Latitude="_latitude" Zoom="11" Style="height: 400px; width: 100%;">
-        <Map ArcGISDefaultBasemap="arcgis-topographic">
+    <MapView @ref="mapView" OnViewRendered="OnMapRenderedHandler" Longitude="_longitude" Latitude="_latitude" Zoom="11" Style="height: 400px; width: 100%;">
+        <Map>
+            <Basemap>
+                <BasemapStyle Name="BasemapStyleName.ArcgisTopographic" />
+            </Basemap>
             <GraphicsLayer @ref="graphicsLayer">
                        @foreach (var point in myPoints)
                         {

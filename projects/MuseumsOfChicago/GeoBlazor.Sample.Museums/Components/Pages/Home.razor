@@ -46,8 +46,8 @@
          Zoom="12"
          @ref="_mapView"
          OnViewRendered="OnViewRendered"
-         OnClick="OnClick">
-    <Map>
+         OnViewClick="OnClick">
+    <Map @ref="_map">
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisStreets" />
         </Basemap>
@@ -56,7 +56,7 @@
         <GraphicsLayer @ref="_routeLayer" />
 
         <MapImageLayer @ref="_trafficLayer" Visible="@(_showTraffic)">
-            <PortalItem Id="ff11eb5b930b4fabba15c47feb130de4" />
+            <PortalItem PortalItemId="ff11eb5b930b4fabba15c47feb130de4" />
         </MapImageLayer>
 
     </Map>
@@ -160,7 +160,7 @@
         {
             await Clear();
         }
-        await _mapView!.SetPopupDisabled(_routing);
+        await _map!.SetPopupDisabled(_routing);
     }
 
     private async Task OnClick(ClickEvent clickEvent)
@@ -212,6 +212,7 @@
 
     #region Private Fields
     private MapView? _mapView;
+    private Map? _map;
     private GraphicsLayer? _museumLayer;
     private PopupWidget? _popupWidget;
     private GraphicsLayer? _routeLayer;

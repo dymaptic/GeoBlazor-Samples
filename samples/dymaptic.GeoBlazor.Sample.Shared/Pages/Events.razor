@@ -9,7 +9,7 @@
     Sample demonstrates simple event listeners attached to the MapView.
 </p>
 
-<Accordion Title="Click/Drag/Focus Events">
+<Accordion Title="Click/Drag Events">
     <div class="spaced-row">
         <div class="form-group">
             <label>
@@ -43,22 +43,6 @@
             </label>
             <div class="response-area">
                 <b>@((MarkupString)_dragJson)</b>
-            </div>
-        </div>
-        <div class="form-group">
-            <label>
-                Blur:
-            </label>
-            <div class="response-area">
-                <b>@((MarkupString)_blurJson)</b>
-            </div>
-        </div>
-        <div class="form-group">
-            <label>
-                Focus:
-            </label>
-            <div class="response-area">
-                <b>@((MarkupString)_focusJson)</b>
             </div>
         </div>
     </div>
@@ -148,11 +132,11 @@
     </div>
 </Accordion>
 
-<MapView @ref="_view" Class="map-view" OnClick="OnMapClick" OnDoubleClick="OnMapDoubleClick"
-         OnHold="OnMapHold" OnBlur="OnMapBlur" OnFocus="OnMapFocus" OnViewDrag="OnMapDrag"
-         OnPointerDown="OnMapPointerDown" OnPointerUp="OnMapPointerUp" OnPointerEnter="OnMapPointerEnter"
-         OnPointerLeave="OnMapPointerLeave" OnPointerMove="OnMapPointerMove" OnExtentChanged="OnMapExtentChanged"
-         OnViewKeyDown="OnMapKeyDown" OnViewKeyUp="OnMapKeyUp" OnMouseWheel="OnMapMouseWheel"
+<MapView @ref="_view" Class="map-view" OnViewClick="OnMapClick" OnViewDoubleClick="OnMapDoubleClick"
+         OnViewHold="OnMapHold" OnViewDrag="OnMapDrag"
+         OnViewPointerDown="OnMapPointerDown" OnViewPointerUp="OnMapPointerUp" OnViewPointerEnter="OnMapPointerEnter"
+         OnViewPointerLeave="OnMapPointerLeave" OnViewPointerMove="OnMapPointerMove" OnExtentChanged="OnMapExtentChanged"
+         OnViewKeyDown="OnMapKeyDown" OnViewKeyUp="OnMapKeyUp" OnViewMouseWheel="OnMapMouseWheel"
          EventRateLimitInMilliseconds="500">
     <WebMap>
         <PortalItem ExcludeApiKey="true" 
@@ -172,13 +156,14 @@
         "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates the full set of MapView " +
         "events from the ArcGIS Maps SDK for JavaScript surfaced as Razor event callbacks on GeoBlazor's MapView " +
         "component. The page shows a 2D Daily Planet imagery WebMap loaded from an ArcGIS Online portal item. " +
-        "Above the map are three collapsible Accordion sections grouping the live event feeds: Click/Drag/Focus " +
-        "Events (Click, Double Click, Hold, Drag, Blur, Focus), Pointer Events (Pointer Down, Pointer Up, Pointer " +
+        "Above the map are three collapsible Accordion sections grouping the live event feeds: Click/Drag " +
+        "Events (Click, Double Click, Hold, Drag), Pointer Events (Pointer Down, Pointer Up, Pointer " +
         "Enter, Pointer Leave, Pointer Move), and Key/Mouse Events (Key Down, Key Up, Mouse Wheel, Extent). Each " +
         "field in those sections shows a live JSON dump of the most recent corresponding event payload. " +
-        "Interactions on the map (clicks, drags, key presses, scroll-wheel zooms, etc.) flow through OnClick, " +
-        "OnDoubleClick, OnHold, OnDrag, OnPointerDown, OnPointerUp, OnPointerEnter, OnPointerLeave, OnPointerMove, " +
-        "OnKeyDown, OnKeyUp, OnMouseWheel, OnExtentChanged, OnBlur, and OnFocus callbacks; OnClick additionally " +
+        "Interactions on the map (clicks, drags, key presses, scroll-wheel zooms, etc.) flow through OnViewClick, " +
+        "OnViewDoubleClick, OnViewHold, OnViewDrag, OnViewPointerDown, OnViewPointerUp, OnViewPointerEnter, " +
+        "OnViewPointerLeave, OnViewPointerMove, OnViewKeyDown, OnViewKeyUp, OnViewMouseWheel, and OnExtentChanged " +
+        "callbacks; OnViewClick additionally " +
         "calls ToScreen and ToMap to round-trip the click point. Events are throttled with EventRateLimitInMilliseconds. " +
         "The sample is intended to demonstrate listening to and inspecting every map event in a Blazor application " +
         "without writing JavaScript.";
@@ -204,24 +189,14 @@
         _clickJson += $", MapPoint: {mapPoint.X}, {mapPoint.Y}";
     }
 
-    private void OnMapDoubleClick(ClickEvent clickEvent)
+    private void OnMapDoubleClick(DoubleClickEvent doubleClickEvent)
     {
-        _doubleClickJson = BuildViewableJson(clickEvent);
+        _doubleClickJson = BuildViewableJson(doubleClickEvent);
     }
 
-    private void OnMapHold(ClickEvent holdEvent)
+    private void OnMapHold(HoldEvent holdEvent)
     {
         _holdJson = BuildViewableJson(holdEvent);
-    }
-
-    private void OnMapBlur(ViewBlurEvent blurEvent)
-    {
-        _blurJson = BuildViewableJson(blurEvent);
-    }
-
-    private void OnMapFocus(ViewFocusEvent focusEvent)
-    {
-        _focusJson = BuildViewableJson(focusEvent);
     }
 
     private void OnMapDrag(DragEvent dragEvent)
@@ -229,27 +204,27 @@
         _dragJson = BuildViewableJson(dragEvent);
     }
 
-    private void OnMapPointerEnter(PointerEvent pointerEvent)
+    private void OnMapPointerEnter(PointerEnterEvent pointerEvent)
     {
         _pointerEnterJson = BuildViewableJson(pointerEvent);
     }
 
-    private void OnMapPointerLeave(PointerEvent pointerEvent)
+    private void OnMapPointerLeave(PointerLeaveEvent pointerEvent)
     {
         _pointerLeaveJson = BuildViewableJson(pointerEvent);
     }
 
-    private void OnMapPointerDown(PointerEvent pointerEvent)
+    private void OnMapPointerDown(PointerDownEvent pointerEvent)
     {
         _pointerDownJson = BuildViewableJson(pointerEvent);
     }
 
-    private void OnMapPointerUp(PointerEvent pointerEvent)
+    private void OnMapPointerUp(PointerUpEvent pointerEvent)
     {
         _pointerUpJson = BuildViewableJson(pointerEvent);
     }
 
-    private void OnMapPointerMove(PointerEvent pointerEvent)
+    private void OnMapPointerMove(PointerMoveEvent pointerEvent)
     {
         _pointerMoveJson = BuildViewableJson(pointerEvent);
     }
@@ -285,8 +260,6 @@
     private string _clickJson = string.Empty;
     private string _doubleClickJson = string.Empty;
     private string _holdJson = string.Empty;
-    private string _blurJson = string.Empty;
-    private string _focusJson = string.Empty;
     private string _dragJson = string.Empty;
     private string _pointerEnterJson = string.Empty;
     private string _pointerLeaveJson = string.Empty;

@@ -20,7 +20,7 @@
         <RadioRow Value="1"
                   Label="2D Map Styles"
                   Id="2d-basemap">
-            <select @onchange="SelectStyleMapChanged" style="@(_basemapType == 1 ? "": "visibility: hidden")">
+            <select value="@_basemapStyleName" @onchange="SelectStyleMapChanged" style="@(_basemapType == 1 ? "": "visibility: hidden")">
                 @foreach (BasemapStyleName style in Enum.GetValues(typeof(BasemapStyleName))
                     .Cast<BasemapStyleName>()
                     .Where(s => !s.ToString().EndsWith("Labels")))
@@ -35,7 +35,7 @@
         <RadioRow Value="2"
                   Label="3D Scene Styles"
                   Id="3d-basemap">
-            <select @onchange="SelectSceneStyleMapChanged" style="@(_basemapType == 2 ? "": "visibility: hidden")">
+            <select value="@_basemapStyleName" @onchange="SelectSceneStyleMapChanged" style="@(_basemapType == 2 ? "": "visibility: hidden")">
                 @foreach (BasemapStyleName style in Enum.GetValues(typeof(BasemapStyleName))
                     .Cast<BasemapStyleName>()
                     .Where(s => !s.ToString().EndsWith("Labels")))
@@ -48,7 +48,7 @@
         <RadioRow Value="3"
                   Label="From Portal Id"
                   Id="portal-basemap">
-            <select @onchange="SelectPortalMapChanged" style="@(_basemapType == 3 ? "": "visibility: hidden")">
+            <select value="@_basemapId" @onchange="SelectPortalMapChanged" style="@(_basemapType == 3 ? "": "visibility: hidden")">
                 <option value="55ebf90799fa4a3fa57562700a68c405">Default-Street</option>
                 <option value="da10cf4ba254469caf8016cd66369157">Satellite</option>
                 <option value="86265e5a4bbb4187a59719cf134e0018">Hybrid</option>
@@ -161,19 +161,29 @@
     private async Task SelectStyleMapChanged(ChangeEventArgs obj)
     {
         _basemapStyleName = (BasemapStyleName)Enum.Parse(typeof(BasemapStyleName), obj.Value!.ToString()!, true);
-        await _mapView1!.Refresh();
+        // Each view only exists while its radio row is selected, so the others are null.
+        if (_mapView1 is not null)
+        {
+            await _mapView1.Refresh();
+        }
     }
 
     private async Task SelectSceneStyleMapChanged(ChangeEventArgs obj)
     {
         _basemapStyleName = (BasemapStyleName)Enum.Parse(typeof(BasemapStyleName), obj.Value!.ToString()!, true);
-        await _sceneView2!.Refresh();
+        if (_sceneView2 is not null)
+        {
+            await _sceneView2.Refresh();
+        }
     }
 
     private async Task SelectPortalMapChanged(ChangeEventArgs obj)
     {
         _basemapId = obj.Value?.ToString() ?? "55ebf90799fa4a3fa57562700a68c405";
-        await _mapView3!.Refresh();
+        if (_mapView3 is not null)
+        {
+            await _mapView3.Refresh();
+        }
     }
 
     private MapView? _mapView1;
