@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SimpleSearch.Client\SimpleSearch.Client.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="9.0.6" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="9.0.21" />
   </ItemGroup>
 
 </Project>
