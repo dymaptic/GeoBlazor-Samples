@@ -90,10 +90,16 @@
         // Queue the render so the widget is created while the wait below runs.
         StateHasChanged();
 
-        await StartMeasurementAsync(
-            async () => _distanceWidget is { IsDisposed: false } && await _distanceWidget.GetState() is not null,
+        StartResult result = await StartMeasurementAsync(
+            async () => _distanceWidget is { IsDisposed: false } && CanMeasure(await _distanceWidget.GetState()),
             () => _distanceWidget!.Start(),
             cancellationToken);
+
+        if (result == StartResult.NeverBuilt)
+        {
+            _distanceBtnActive = false;
+            Console.WriteLine("The distance widget was never built, so the measurement did not start.");
+        }
     }
 
     private async Task OnAreaButtonClicked()
@@ -111,10 +117,16 @@
 
         StateHasChanged();
 
-        await StartMeasurementAsync(
-            async () => _areaWidget is { IsDisposed: false } && await _areaWidget.GetState() is not null,
+        StartResult result = await StartMeasurementAsync(
+            async () => _areaWidget is { IsDisposed: false } && CanMeasure(await _areaWidget.GetState()),
             () => _areaWidget!.Start(),
             cancellationToken);
+
+        if (result == StartResult.NeverBuilt)
+        {
+            _areaBtnActive = false;
+            Console.WriteLine("The area widget was never built, so the measurement did not start.");
+        }
     }
 
     /// <summary>
@@ -132,36 +144,68 @@
 
     /// <summary>
     ///     Starts the measurement once ArcGIS has built the widget that the click just rendered.
-    ///     A measurement widget reports no state until the map has created it, and Start() has nothing
-    ///     to call before that, so the state doubles as the readiness check.
+    ///     A measurement widget cannot start until the map has created it, so its state doubles as the
+    ///     readiness check.
     /// </summary>
-    private static async Task StartMeasurementAsync(Func<Task<bool>> isBuilt, Func<Task> start,
+    private static async Task<StartResult> StartMeasurementAsync(Func<Task<bool>> isReady, Func<Task> start,
         CancellationToken cancellationToken)
     {
         try
         {
             for (int attempt = 0; attempt < StartAttempts; attempt++)
             {
-                if (await isBuilt())
+                if (await isReady())
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     await start();
 
-                    return;
+                    return StartResult.Started;
                 }
 
                 await Task.Delay(100, cancellationToken);
             }
 
-            Console.WriteLine("The measurement widget was never built, so the measurement did not start.");
+            return StartResult.NeverBuilt;
         }
         catch (OperationCanceledException)
         {
             // Another tool was selected while this one was still waiting.
+            return StartResult.Superseded;
         }
         catch (ObjectDisposedException)
         {
             // The page or the widget was disposed while this one was still waiting.
+            return StartResult.Superseded;
         }
+    }
+
+    /// <summary>
+    ///     Whether the distance widget can begin a measurement. A widget the map has just created
+    ///     reports "disabled" until it is attached to the view, and a missing state means it has not
+    ///     been created at all.
+    /// </summary>
+    private static bool CanMeasure(DistanceMeasurement2DState? state)
+    {
+        return state is DistanceMeasurement2DState.Ready
+            or DistanceMeasurement2DState.Measuring
+            or DistanceMeasurement2DState.Measured;
+    }
+
+    /// <summary>
+    ///     Whether the area widget can begin a measurement.
+    /// </summary>
+    private static bool CanMeasure(AreaMeasurement2DState? state)
+    {
+        return state is AreaMeasurement2DState.Ready
+            or AreaMeasurement2DState.Measuring
+            or AreaMeasurement2DState.Measured;
+    }
+
+    private enum StartResult
+    {
+        Started,
+        Superseded,
+        NeverBuilt
     }
 
     private const int StartAttempts = 50;
