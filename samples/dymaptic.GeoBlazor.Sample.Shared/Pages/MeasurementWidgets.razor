@@ -76,28 +76,33 @@
 
     private async Task OnDistanceButtonClicked()
     {
-        if (_areaBtnActive)
+        CancellationToken cancellationToken = BeginStart();
+
+        if (_areaBtnActive && _areaWidget is { IsDisposed: false })
         {
-            await _areaWidget!.Clear();
+            await _areaWidget.Clear();
         }
 
         _distanceBtnActive = true;
         _areaBtnActive = false;
         _toolOverlay!.Refresh();
 
-        // Render now, so the widget exists before the wait below looks for it.
+        // Queue the render so the widget is created while the wait below runs.
         StateHasChanged();
 
         await StartMeasurementAsync(
             async () => _distanceWidget is { IsDisposed: false } && await _distanceWidget.GetState() is not null,
-            () => _distanceWidget!.Start());
+            () => _distanceWidget!.Start(),
+            cancellationToken);
     }
 
     private async Task OnAreaButtonClicked()
     {
-        if (_distanceBtnActive)
+        CancellationToken cancellationToken = BeginStart();
+
+        if (_distanceBtnActive && _distanceWidget is { IsDisposed: false })
         {
-            await _distanceWidget!.Clear();
+            await _distanceWidget.Clear();
         }
 
         _areaBtnActive = true;
@@ -108,7 +113,21 @@
 
         await StartMeasurementAsync(
             async () => _areaWidget is { IsDisposed: false } && await _areaWidget.GetState() is not null,
-            () => _areaWidget!.Start());
+            () => _areaWidget!.Start(),
+            cancellationToken);
+    }
+
+    /// <summary>
+    ///     Cancels the wait a previous click started, so a tool switch mid-wait cannot start a widget
+    ///     the user has already moved away from.
+    /// </summary>
+    private CancellationToken BeginStart()
+    {
+        _pendingStart?.Cancel();
+        _pendingStart?.Dispose();
+        _pendingStart = new CancellationTokenSource();
+
+        return _pendingStart.Token;
     }
 
     /// <summary>
@@ -116,22 +135,37 @@
     ///     A measurement widget reports no state until the map has created it, and Start() has nothing
     ///     to call before that, so the state doubles as the readiness check.
     /// </summary>
-    private static async Task StartMeasurementAsync(Func<Task<bool>> isBuilt, Func<Task> start)
+    private static async Task StartMeasurementAsync(Func<Task<bool>> isBuilt, Func<Task> start,
+        CancellationToken cancellationToken)
     {
-        for (int attempt = 0; attempt < StartAttempts; attempt++)
+        try
         {
-            if (await isBuilt())
+            for (int attempt = 0; attempt < StartAttempts; attempt++)
             {
-                await start();
+                if (await isBuilt())
+                {
+                    await start();
 
-                return;
+                    return;
+                }
+
+                await Task.Delay(100, cancellationToken);
             }
 
-            await Task.Delay(100);
+            Console.WriteLine("The measurement widget was never built, so the measurement did not start.");
+        }
+        catch (OperationCanceledException)
+        {
+            // Another tool was selected while this one was still waiting.
+        }
+        catch (ObjectDisposedException)
+        {
+            // The page or the widget was disposed while this one was still waiting.
         }
     }
 
     private const int StartAttempts = 50;
+    private CancellationTokenSource? _pendingStart;
     private DistanceMeasurement2DWidget? _distanceWidget;
     private AreaMeasurement2DWidget? _areaWidget;
     private MapView? _mapView;
