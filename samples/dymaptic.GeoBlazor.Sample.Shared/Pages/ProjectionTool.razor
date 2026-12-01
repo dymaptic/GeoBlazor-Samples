@@ -35,27 +35,29 @@
                 Wkid:
             </label>
             <select id="wkid-select-1" @onchange="UpdateWkid1">
-                <option value="3857" disabled>Select a projection</option>
+                @* The starting Wkid 103002 is the GeoJSON layer's own spatial reference, which is not one of the projections
+                   listed below, so this dropdown shows its placeholder until a projection is chosen. *@
+                <option value="3857" disabled selected="@(_wkid1 == 103002)">Select a projection</option>
                 <optgroup label="Equidistant (maintain length)">
-                    <option value="4326" selected="@(_wkid1 = 4326)">4326: WGS84 (GCS) -> pseudo Plate Carrée (Cylindrical)</option>
-                    <option value="54028" selected="@(_wkid1 = 54028)">54028: World Cassini (Cylindrical)</option>
-                    <option value="54027" selected="@(_wkid1 = 54027)">54027: World Equidistant conic (Conic)</option>
+                    <option value="4326" selected="@(_wkid1 == 4326)">4326: WGS84 (GCS) -> pseudo Plate Carrée (Cylindrical)</option>
+                    <option value="54028" selected="@(_wkid1 == 54028)">54028: World Cassini (Cylindrical)</option>
+                    <option value="54027" selected="@(_wkid1 == 54027)">54027: World Equidistant conic (Conic)</option>
                 </optgroup>
                 <optgroup label="Conformal (maintain angles)">
-                    <option value="54026" selected="@(_wkid1 = 54026)">54026: World Stereographic (Azimuthal)</option>
+                    <option value="54026" selected="@(_wkid1 == 54026)">54026: World Stereographic (Azimuthal)</option>
                 </optgroup>
                 <optgroup label="Equal-area (maintain area)">
-                    <option value="54010" selected="@(_wkid1 = 54010)">54010: World Eckert VI (Pseudocylindrical)</option>
-                    <option value="54008" selected="@(_wkid1 = 54008)">54008: World Sinusoidal (Pseudocylindrical)</option>
+                    <option value="54010" selected="@(_wkid1 == 54010)">54010: World Eckert VI (Pseudocylindrical)</option>
+                    <option value="54008" selected="@(_wkid1 == 54008)">54008: World Sinusoidal (Pseudocylindrical)</option>
                 </optgroup>
                 <optgroup label="Gnomonic (distances)">
-                    <option value="102034" selected="@(_wkid1 = 102034)">102034: North Pole Gnomonic (Azimuthal)</option>
+                    <option value="102034" selected="@(_wkid1 == 102034)">102034: North Pole Gnomonic (Azimuthal)</option>
                 </optgroup>
                 <optgroup label="Compromise (distort all)">
-                    <option value="3857" selected="@(_wkid1 = 3857)">3857: Web Mercator Auxiliary Sphere (Cylindrical)</option>
-                    <option value="54016" selected="@(_wkid1 = 54016)">54016: World Gall Stereographic (Cylindrical)</option>
-                    <option value="54042" selected="@(_wkid1 = 54042)">54042: World Winkel Tripel (Pseudoazimuthal)</option>
-                    <option value="54050" selected="@(_wkid1 = 54050)">54050: World Fuller / Dymaxion map (Polyhedral)</option>
+                    <option value="3857" selected="@(_wkid1 == 3857)">3857: Web Mercator Auxiliary Sphere (Cylindrical)</option>
+                    <option value="54016" selected="@(_wkid1 == 54016)">54016: World Gall Stereographic (Cylindrical)</option>
+                    <option value="54042" selected="@(_wkid1 == 54042)">54042: World Winkel Tripel (Pseudoazimuthal)</option>
+                    <option value="54050" selected="@(_wkid1 == 54050)">54050: World Fuller / Dymaxion map (Polyhedral)</option>
                 </optgroup>
             </select>
         </div>
@@ -94,25 +96,25 @@
             <select id="wkid-select-2" @onchange="UpdateWkid2">
                 <option value="3857" disabled>Select a projection</option>
                 <optgroup label="Equidistant (maintain length)">
-                    <option value="4326" selected="@(_wkid2 = 4326)">4326: WGS84 (GCS) -> pseudo Plate Carrée (Cylindrical)</option>
-                    <option value="54028" selected="@(_wkid2 = 54028)">54028: World Cassini (Cylindrical)</option>
-                    <option value="54027" selected="@(_wkid2 = 54027)">54027: World Equidistant conic (Conic)</option>
+                    <option value="4326" selected="@(_wkid2 == 4326)">4326: WGS84 (GCS) -> pseudo Plate Carrée (Cylindrical)</option>
+                    <option value="54028" selected="@(_wkid2 == 54028)">54028: World Cassini (Cylindrical)</option>
+                    <option value="54027" selected="@(_wkid2 == 54027)">54027: World Equidistant conic (Conic)</option>
                 </optgroup>
                 <optgroup label="Conformal (maintain angles)">
-                    <option value="54026" selected="@(_wkid2 = 54026)">54026: World Stereographic (Azimuthal)</option>
+                    <option value="54026" selected="@(_wkid2 == 54026)">54026: World Stereographic (Azimuthal)</option>
                 </optgroup>
                 <optgroup label="Equal-area (maintain area)">
-                    <option value="54010" selected="@(_wkid2 = 54010)">54010: World Eckert VI (Pseudocylindrical)</option>
-                    <option value="54008" selected="@(_wkid2 = 54008)">54008: World Sinusoidal (Pseudocylindrical)</option>
+                    <option value="54010" selected="@(_wkid2 == 54010)">54010: World Eckert VI (Pseudocylindrical)</option>
+                    <option value="54008" selected="@(_wkid2 == 54008)">54008: World Sinusoidal (Pseudocylindrical)</option>
                 </optgroup>
                 <optgroup label="Gnomonic (distances)">
-                    <option value="102034" selected="@(_wkid2 = 102034)">102034: North Pole Gnomonic (Azimuthal)</option>
+                    <option value="102034" selected="@(_wkid2 == 102034)">102034: North Pole Gnomonic (Azimuthal)</option>
                 </optgroup>
                 <optgroup label="Compromise (distort all)">
-                    <option value="3857" selected="@(_wkid2 = 3857)">3857: Web Mercator Auxiliary Sphere (Cylindrical)</option>
-                    <option value="54016" selected="@(_wkid2 = 54016)">54016: World Gall Stereographic (Cylindrical)</option>
-                    <option value="54042" selected="@(_wkid2 = 54042)">54042: World Winkel Tripel (Pseudoazimuthal)</option>
-                    <option value="54050" selected="@(_wkid2 = 54050)">54050: World Fuller / Dymaxion map (Polyhedral)</option>
+                    <option value="3857" selected="@(_wkid2 == 3857)">3857: Web Mercator Auxiliary Sphere (Cylindrical)</option>
+                    <option value="54016" selected="@(_wkid2 == 54016)">54016: World Gall Stereographic (Cylindrical)</option>
+                    <option value="54042" selected="@(_wkid2 == 54042)">54042: World Winkel Tripel (Pseudoazimuthal)</option>
+                    <option value="54050" selected="@(_wkid2 == 54050)">54050: World Fuller / Dymaxion map (Polyhedral)</option>
                 </optgroup>
             </select>
         </div>
