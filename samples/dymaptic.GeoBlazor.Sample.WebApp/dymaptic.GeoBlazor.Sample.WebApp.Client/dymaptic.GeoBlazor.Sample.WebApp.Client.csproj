@@ -4,7 +4,6 @@
         <TargetFramework>net10.0</TargetFramework>
         <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
         <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
-        <UserSecretsId>470dc70c-8b5b-41c3-b62c-ed4bb1bed52c</UserSecretsId>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Configuration)' == 'RELEASE' and '$(RunAOT)' == 'true'">
         <RunAOTCompilation>true</RunAOTCompilation>
@@ -17,12 +16,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\dymaptic.GeoBlazor.Sample.Shared\dymaptic.GeoBlazor.Sample.Shared.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <Content Update="wwwroot\appsettings.Development.json">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </Content>
 	</ItemGroup>
 
 </Project>

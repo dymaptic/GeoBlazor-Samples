@@ -153,7 +153,7 @@
     ];
 
     public override string Description =>
-        "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates the full set of MapView " +
+        "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates the MapView " +
         "events from the ArcGIS Maps SDK for JavaScript surfaced as Razor event callbacks on GeoBlazor's MapView " +
         "component. The page shows a 2D Daily Planet imagery WebMap loaded from an ArcGIS Online portal item. " +
         "Above the map are three collapsible Accordion sections grouping the live event feeds: Click/Drag " +
@@ -165,7 +165,8 @@
         "OnViewPointerLeave, OnViewPointerMove, OnViewKeyDown, OnViewKeyUp, OnViewMouseWheel, and OnExtentChanged " +
         "callbacks; OnViewClick additionally " +
         "calls ToScreen and ToMap to round-trip the click point. Events are throttled with EventRateLimitInMilliseconds. " +
-        "The sample is intended to demonstrate listening to and inspecting every map event in a Blazor application " +
+        "The sample is intended to demonstrate listening to and inspecting the map events listed above in a " +
+        "Blazor application " +
         "without writing JavaScript.";
 
     private async Task OnMapClick(ClickEvent clickEvent)
