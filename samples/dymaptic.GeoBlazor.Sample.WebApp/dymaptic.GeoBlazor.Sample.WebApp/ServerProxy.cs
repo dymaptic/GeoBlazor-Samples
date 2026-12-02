@@ -2,7 +2,10 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Primitives;
 using Polly;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using System.Net;
+using System.Net.Sockets;
 
 
 namespace dymaptic.GeoBlazor.Sample.WebApp;
@@ -21,31 +24,32 @@ public static class ServerProxy
                     builder.AddRetry(new HttpRetryStrategyOptions
                     {
                         BackoffType = DelayBackoffType.Exponential,
-                        MaxRetryAttempts = 10,
+                        MaxRetryAttempts = RetryAttemptLimit,
+                        MaxDelay = RetryMaxDelay,
                         UseJitter = true,
-                        Delay = TimeSpan.FromMilliseconds(500),
-                        ShouldHandle = static args => ValueTask.FromResult(args.Outcome.Exception is not null ||
-                            args.Outcome.Result?.StatusCode is
-                                HttpStatusCode.RequestTimeout or
-                                HttpStatusCode.TooManyRequests or
-                                HttpStatusCode.BadGateway or
-                                HttpStatusCode.ServiceUnavailable or
-                                HttpStatusCode.GatewayTimeout or
-                                HttpStatusCode.BadRequest)
+                        Delay = RetryDelay,
+                        ShouldHandle = static args => ValueTask.FromResult(args.Outcome.Exception is { } exception
+                            ? IsTransientException(exception)
+                            : IsTransientStatusCode(args.Outcome.Result?.StatusCode))
                     });
 
+                    // The circuit breaker is shared by every proxied host, so an upstream that is
+                    // permanently unreachable must not trip it for the hosts that do work. It also only
+                    // counts the failures a retry cannot fix, which is why a 5xx response that the retry
+                    // already absorbed is left out.
                     builder.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
                     {
                         SamplingDuration = TimeSpan.FromSeconds(10),
                         FailureRatio = 0.2,
                         MinimumThroughput = 3,
-                        ShouldHandle = static args => ValueTask.FromResult(args.Outcome.Exception is not null ||
-                            args.Outcome.Result?.StatusCode is
+                        ShouldHandle = static args => ValueTask.FromResult(args.Outcome.Exception is { } exception
+                            ? IsTransientException(exception)
+                            : args.Outcome.Result?.StatusCode is
                                 HttpStatusCode.RequestTimeout or
                                 HttpStatusCode.TooManyRequests)
                     });
 
-                    builder.AddTimeout(TimeSpan.FromSeconds(30));
+                    builder.AddTimeout(RequestTimeout);
                 });
     }
 
@@ -159,6 +163,47 @@ public static class ServerProxy
         {
             return Microsoft.AspNetCore.Http.Results.Problem($"Proxy error: {ex.Message}", statusCode: 502);
         }
+        catch (BrokenCircuitException)
+        {
+            return Microsoft.AspNetCore.Http.Results.Problem(
+                "Proxy error: the upstream server failed repeatedly, so requests are paused.",
+                statusCode: 503);
+        }
+        catch (TimeoutRejectedException)
+        {
+            return Microsoft.AspNetCore.Http.Results.Problem(
+                $"Proxy error: the upstream server did not respond within {RequestTimeout.TotalSeconds} seconds.",
+                statusCode: 504);
+        }
+    }
+
+    /// <summary>
+    ///     Decides whether a failed proxy attempt is worth repeating. A retry is only useful when the
+    ///     failure might not recur: a server error, a throttling response, or a slow response. A name or
+    ///     address that does not resolve, a cancelled request, and a bad request all fail the same way
+    ///     every time, so retrying them only delays the error the caller needs to see.
+    /// </summary>
+    private static bool IsTransientException(Exception exception)
+    {
+        return exception switch
+        {
+            TimeoutRejectedException => true,
+            HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } => false,
+            HttpRequestException { InnerException: SocketException { SocketErrorCode: SocketError.HostNotFound } } =>
+                false,
+            HttpRequestException => true,
+            _ => false
+        };
+    }
+
+    private static bool IsTransientStatusCode(HttpStatusCode? statusCode)
+    {
+        return statusCode is HttpStatusCode.RequestTimeout
+            or HttpStatusCode.TooManyRequests
+            or HttpStatusCode.InternalServerError
+            or HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable
+            or HttpStatusCode.GatewayTimeout;
     }
 
     private static void UpdateWfsQuery(Dictionary<string, string> queryDict, string targetUrl, IMemoryCache memoryCache)
@@ -184,4 +229,11 @@ public static class ServerProxy
             }
         }
     }
+
+    // A dead upstream host must not hold a map page in `loading`. Three attempts with a capped backoff
+    // cost at most a few seconds; ten attempts with an uncapped exponential backoff cost over a minute.
+    private const int RetryAttemptLimit = 3;
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan RetryMaxDelay = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 }
