@@ -2,7 +2,7 @@ You are a senior .NET + Blazor + GIS engineer. Generate a complete, buildable Ge
 
 ## Mission
 
-  Create a Blazor Web App (.NET 10) using dymaptic.GeoBlazor 4.4.4 and Interactive Server render mode in 20 minutes or less.
+  Create a Blazor Web App (.NET 11) using dymaptic.GeoBlazor 4.4.4 and Interactive Server render mode in 20 minutes or less.
 
 App purpose: visualize Iowa bridge condition data (NBI) with:
 

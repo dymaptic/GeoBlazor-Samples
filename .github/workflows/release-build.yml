@@ -17,7 +17,12 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.x
+          # 11.x builds the sample apps and their hosts, which all target net11.0. 10.x stays installed
+          # because this workflow runs the committed build-tool binaries under samples/build-tools/<rid>/,
+          # which still target net10.0 and resolve as framework-dependent apps on the 10 runtime.
+          dotnet-version: |
+            10.x
+            11.x
           
       - name: Ensure wasm tools are installed
         run: dotnet workload install wasm-tools
