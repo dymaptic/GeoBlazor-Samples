@@ -172,9 +172,9 @@ public static class ServerProxy
         }
         catch (Exception ex) when (ex is TimeoutRejectedException or OperationCanceledException)
         {
+            // Both timeouts arrive here, so the message names no single budget.
             return Microsoft.AspNetCore.Http.Results.Problem(
-                $"Proxy error: the upstream server did not answer within the proxy's "
-                + $"{TotalTimeout.TotalSeconds:0} second budget.",
+                "Proxy error: the upstream server did not answer in time.",
                 statusCode: 504);
         }
     }
