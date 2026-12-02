@@ -21,6 +21,11 @@ public static class ServerProxy
             .AddResilienceHandler("ProxyPipeline",
                 static builder =>
                 {
+                    // Outermost, so the whole call including retries is bounded. It sits below the
+                    // 100 second HttpClient.Timeout on purpose: this strategy's own timeout produces a
+                    // clear 504, where the client's produces an opaque cancellation.
+                    builder.AddTimeout(TotalTimeout);
+
                     builder.AddRetry(new HttpRetryStrategyOptions
                     {
                         BackoffType = DelayBackoffType.Exponential,
@@ -28,25 +33,21 @@ public static class ServerProxy
                         MaxDelay = RetryMaxDelay,
                         UseJitter = true,
                         Delay = RetryDelay,
-                        ShouldHandle = static args => ValueTask.FromResult(args.Outcome.Exception is { } exception
-                            ? IsTransientException(exception)
-                            : IsTransientStatusCode(args.Outcome.Result?.StatusCode))
+                        ShouldHandle = static args => ValueTask.FromResult(IsRetryable(args.Outcome.Exception,
+                            args.Outcome.Result?.StatusCode))
                     });
 
-                    // The circuit breaker is shared by every proxied host, so an upstream that is
-                    // permanently unreachable must not trip it for the hosts that do work. It also only
-                    // counts the failures a retry cannot fix, which is why a 5xx response that the retry
-                    // already absorbed is left out.
+                    // The breaker is shared by every proxied host, so it counts only signals that say this
+                    // process or its network is in trouble: slow and throttled attempts. A failure that
+                    // belongs to one upstream, such as a name that does not resolve, a refused connection, or
+                    // a server error, would otherwise pause the pages whose upstreams do work.
                     builder.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
                     {
                         SamplingDuration = TimeSpan.FromSeconds(10),
                         FailureRatio = 0.2,
                         MinimumThroughput = 3,
-                        ShouldHandle = static args => ValueTask.FromResult(args.Outcome.Exception is { } exception
-                            ? IsTransientException(exception)
-                            : args.Outcome.Result?.StatusCode is
-                                HttpStatusCode.RequestTimeout or
-                                HttpStatusCode.TooManyRequests)
+                        ShouldHandle = static args => ValueTask.FromResult(
+                            CountsTowardCircuitBreaker(args.Outcome.Exception, args.Outcome.Result?.StatusCode))
                     });
 
                     builder.AddTimeout(RequestTimeout);
@@ -169,19 +170,34 @@ public static class ServerProxy
                 "Proxy error: the upstream server failed repeatedly, so requests are paused.",
                 statusCode: 503);
         }
-        catch (TimeoutRejectedException)
+        catch (Exception ex) when (ex is TimeoutRejectedException or OperationCanceledException)
         {
             return Microsoft.AspNetCore.Http.Results.Problem(
-                $"Proxy error: the upstream server did not respond within {RequestTimeout.TotalSeconds} seconds.",
+                $"Proxy error: the upstream server did not answer within the proxy's "
+                + $"{TotalTimeout.TotalSeconds:0} second budget.",
                 statusCode: 504);
         }
     }
 
+    private static bool IsRetryable(Exception? exception, HttpStatusCode? statusCode)
+    {
+        return exception is null
+            ? IsTransientStatusCode(statusCode)
+            : IsTransientException(exception);
+    }
+
+    private static bool CountsTowardCircuitBreaker(Exception? exception, HttpStatusCode? statusCode)
+    {
+        return exception is TimeoutRejectedException
+            || statusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests;
+    }
+
     /// <summary>
-    ///     Decides whether a failed proxy attempt is worth repeating. A retry is only useful when the
-    ///     failure might not recur: a server error, a throttling response, or a slow response. A name or
-    ///     address that does not resolve, a cancelled request, and a bad request all fail the same way
-    ///     every time, so retrying them only delays the error the caller needs to see.
+    ///     Decides whether a failed proxy attempt is worth repeating. Only a failure that might not recur
+    ///     earns a retry: a timeout, a transport error, or a server error or throttling status. A name that
+    ///     does not resolve, an address that does not accept connections, and a request the upstream
+    ///     rejected as invalid fail the same way every time, so retrying them only delays the error the
+    ///     caller needs to see.
     /// </summary>
     private static bool IsTransientException(Exception exception)
     {
@@ -230,10 +246,13 @@ public static class ServerProxy
         }
     }
 
-    // A dead upstream host must not hold a map page in `loading`. Three attempts with a capped backoff
-    // cost at most a few seconds; ten attempts with an uncapped exponential backoff cost over a minute.
-    private const int RetryAttemptLimit = 3;
+    // A dead upstream host must not hold a map page in `loading`. A name that does not resolve now costs a
+    // single attempt, and every transient failure is retried twice with a backoff capped at four seconds. The
+    // 95 second total sits inside the 100 second HttpClient.Timeout, so even a host that accepts connections
+    // and then says nothing ends in this pipeline's own 504.
+    private const int RetryAttemptLimit = 2;
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan RetryMaxDelay = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan TotalTimeout = TimeSpan.FromSeconds(95);
 }
