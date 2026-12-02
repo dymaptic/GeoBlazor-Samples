@@ -58,6 +58,8 @@ Via Uno Platform + MAUI Embedding:
 - An **ArcGIS API key** ([get one free](https://developers.arcgis.com/sign-up/))
 - A **GeoBlazor license key** ([dymaptic.com](https://www.dymaptic.com))
 
+> **Target framework.** This is the one sample still on `net10.0` while the rest of the repository targets `net11.0`. The pinned `Uno.Sdk` decides which target frameworks are legal, and no Uno Platform release before `Uno.Sdk 7.0` accepts a `net11.0` target. Moving this app needs that SDK bump plus its `MauiEmbedding` to `MauiNativeEmbedding` rename, which changes the `UseMauiEmbedding` call in `App.xaml.cs` and the `MauiHost` element in `MainPage.xaml`.
+
 ## Configuration
 
 Set your API keys in `FieldAssetInspector/appsettings.json`:
