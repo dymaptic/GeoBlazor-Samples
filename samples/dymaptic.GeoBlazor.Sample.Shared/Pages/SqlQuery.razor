@@ -93,9 +93,13 @@
             };
         
         FeatureSet? result = await QueryFeatureLayer!.QueryFeatures(query);
-        
+
+        // Each selection replaces the previous result set, the way the ArcGIS sample's displayResults does,
+        // including a selection that matches nothing.
+        await View!.ClearGraphics();
+
         if (result?.Features is null || result.Features.Length == 0) return;
-        
+
         // Build the result graphics with their symbol and popup already set, so the view can add them in
         // batches. Setting both on each feature through the graphic's own interop calls costs one round trip
         // per feature, which takes tens of seconds for a full page of parcels.
@@ -103,9 +107,7 @@
             .Select(feature => new Graphic(feature.Geometry, Symbol, Popup, feature.Attributes))
             .ToList();
 
-        // Each selection replaces the previous result set, the way the ArcGIS sample's displayResults does.
-        await View!.ClearGraphics();
-        await View.AddGraphics(graphics);
+        await View!.AddGraphics(graphics);
     }
 
 }
