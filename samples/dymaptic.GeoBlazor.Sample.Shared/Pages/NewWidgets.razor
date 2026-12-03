@@ -67,8 +67,9 @@ else
         </Map>
         @if (_selected == "Directions")
         {
-            @* MapLayerId never reaches the element, so pass the attribute the element reads instead. The map's
-               layers are added before its widgets, so the RouteLayer is already there for the element to find. *@
+            @* Setting the typed MapLayerId parameter left the element's mapLayerId unset on v5.0 (three runs, the panel
+               still said no route layer was assigned), while this attribute form links the two. The map's layers are
+               added before its widgets, so the RouteLayer is already there for the element to find. *@
             <DirectionsWidget Position="OverlayPosition.TopRight" map-layer-id="@RouteLayerId" />
         }
         else

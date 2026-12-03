@@ -14,7 +14,7 @@
     </div>
     <p>Click the buttons below to see the different ways to display a KML layer</p>
     <div class="spaced-row">
-        <button type="button" class="btn btn-primary" disabled="@(!_mapRendered)" @onclick="AddRemoveKMLLayer">Add or Remove KML Layer in code</button>
+        <button type="button" class="btn btn-primary" disabled="@(!_mapRendered || _busy)" @onclick="AddRemoveKMLLayer">Add or Remove KML Layer in code</button>
         <button type="button" class="btn btn-accent" disabled="@(!_mapRendered)" @onclick="(()=>_markup = !_markup)">Add new KML Layer in Markup</button>
     </div>
 </div>
@@ -59,30 +59,35 @@
     // ReSharper disable once InconsistentNaming
     public async Task AddRemoveKMLLayer()
     {
-        // Track the layer this button owns instead of asking whether the map has any layer at all: the
-        // "Add new KML Layer in Markup" button can put a layer on the map that this one never created, and
-        // RemoveLayer on a layer that is not in the map does nothing.
-        if (!_codeLayerAdded)
+        // Blazor does not serialize click handlers, so guard the whole toggle: a second click landing while an
+        // add or a remove is still in flight would otherwise read a half-updated _codeLayerAdded and orphan a layer.
+        if (_busy)
         {
-            // Claim the layer before awaiting the add: Blazor does not serialize click handlers, so a second
-            // click landing mid-flight would otherwise take the add branch again and orphan the first layer.
-            _codeLayerAdded = true;
-            _kmlSampleLayer = new(_kmlLayerUrl);
+            return;
+        }
 
-            try
+        _busy = true;
+
+        try
+        {
+            // Track the layer this button owns instead of asking whether the map has any layer at all: the
+            // "Add new KML Layer in Markup" button can put a layer on the map that this one never created, and
+            // RemoveLayer on a layer that is not in the map throws.
+            if (!_codeLayerAdded)
             {
+                _kmlSampleLayer = new(_kmlLayerUrl);
                 await _view!.AddLayer(_kmlSampleLayer);
+                _codeLayerAdded = true;
             }
-            catch
+            else
             {
+                await _view!.RemoveLayer(_kmlSampleLayer!);
                 _codeLayerAdded = false;
-                throw;
             }
         }
-        else
+        finally
         {
-            await _view!.RemoveLayer(_kmlSampleLayer!);
-            _codeLayerAdded = false;
+            _busy = false;
         }
     }
 
@@ -91,6 +96,7 @@
     private MapView? _view;
 
     private bool _mapRendered;
+    private bool _busy;
     private bool _codeLayerAdded;
     private bool _markup;
 
