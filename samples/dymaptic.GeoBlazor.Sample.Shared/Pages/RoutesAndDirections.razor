@@ -60,15 +60,41 @@
     private async Task OnClick(ClickEvent clickEvent)
     {
         Graphic stop = new(clickEvent.MapPoint, _stopSymbol);
-        await _routeLayer!.Add(stop);
-        List<Graphic> stops = _routeParameters.FeatureSetStops!.Features!.ToList();
-        stops.Add(stop);
-        _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops with {Features = stops.ToArray()};
+        int requestId;
+        bool solveRoute;
 
-        if (_routeParameters.FeatureSetStops.Features?.Length >= 2)
+        // Blazor does not serialize event handlers, so guard the layer and the shared route parameters: two
+        // overlapping clicks would otherwise both remove the same route graphic and add a polyline each.
+        await _routeLock.WaitAsync();
+        try
         {
-            RouteSolveResult result = await RouteService.Solve(_routeUrl, _routeParameters);
+            requestId = ++_routeRequestId;
+            await _routeLayer!.Add(stop);
+            List<Graphic> stops = _routeParameters.FeatureSetStops!.Features!.ToList();
+            stops.Add(stop);
+            _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops with {Features = stops.ToArray()};
+            solveRoute = _routeParameters.FeatureSetStops.Features?.Length >= 2;
+        }
+        finally
+        {
+            _routeLock.Release();
+        }
+
+        if (!solveRoute) return;
+
+        RouteSolveResult result = await RouteService.Solve(_routeUrl, _routeParameters);
+
+        await _routeLock.WaitAsync();
+        try
+        {
+            // A newer stop or a Clear landing while this solve was in flight supersedes its result.
+            if (requestId != _routeRequestId) return;
+
             await ShowRoute(result);
+        }
+        finally
+        {
+            _routeLock.Release();
         }
     }
     
@@ -93,14 +119,27 @@
 
     private async Task Clear()
     {
-        _directions = [];
-        _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops! with {Features = []};
-        _routeGraphic = null;
-        await _routeLayer!.Clear();
+        // Take the same lock so a Clear cannot interleave with a stop add or a route swap, and bump the request
+        // counter so a solve still in flight discards its result instead of re-adding the route afterwards.
+        await _routeLock.WaitAsync();
+        try
+        {
+            _routeRequestId++;
+            _directions = [];
+            _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops! with {Features = []};
+            _routeGraphic = null;
+            await _routeLayer!.Clear();
+        }
+        finally
+        {
+            _routeLock.Release();
+        }
     }
 
     private Graphic? _routeGraphic;
     private GraphicsLayer? _routeLayer;
+    private readonly SemaphoreSlim _routeLock = new(1, 1);
+    private int _routeRequestId;
     private readonly SimpleMarkerSymbol _stopSymbol = new(new Outline(new MapColor("white"), width: 5), new MapColor("white"), 
         style: SimpleMarkerSymbolStyle.Cross, size: 15);
     private readonly SimpleLineSymbol _routeSymbol = new(new MapColor(0, 0, 255, 0.5), 5);
