@@ -14,7 +14,7 @@
     </div>
     <p>Click the buttons below to see the different ways to display a KML layer</p>
     <div class="spaced-row">
-        <button type="button" class="btn btn-primary" disabled="@(!_mapRendered)" @onclick="AddRemoveKMLLayer">Add or Remove KML Layer in code</button>
+        <button type="button" class="btn btn-primary" disabled="@(!_mapRendered || _busy)" @onclick="AddRemoveKMLLayer">Add or Remove KML Layer in code</button>
         <button type="button" class="btn btn-accent" disabled="@(!_mapRendered)" @onclick="(()=>_markup = !_markup)">Add new KML Layer in Markup</button>
     </div>
 </div>
@@ -59,14 +59,36 @@
     // ReSharper disable once InconsistentNaming
     public async Task AddRemoveKMLLayer()
     {
-        if (_view!.Map!.Layers is null || !_view.Map.Layers.Any())
+        // Blazor does not serialize click handlers, so guard the whole toggle: a second click landing while an
+        // add or a remove is still in flight would otherwise read a half-updated _codeLayerAdded and orphan a layer.
+        if (_busy)
         {
-            _kmlSampleLayer = new(_kmlLayerUrl);
-            await _view.AddLayer(_kmlSampleLayer);
+            return;
         }
-        else
+
+        _busy = true;
+
+        try
         {
-            await _view.RemoveLayer(_kmlSampleLayer!);
+            // Track the layer this button owns instead of asking whether the map has any layer at all. The markup
+            // button can put a layer on the map that this one never created, and RemoveLayer ignores a layer the
+            // map does not hold, so an any-layer test can pick the wrong branch. In the null case it threw instead,
+            // because the layer this branch passed was never created.
+            if (!_codeLayerAdded)
+            {
+                _kmlSampleLayer = new(_kmlLayerUrl);
+                await _view!.AddLayer(_kmlSampleLayer);
+                _codeLayerAdded = true;
+            }
+            else
+            {
+                await _view!.RemoveLayer(_kmlSampleLayer!);
+                _codeLayerAdded = false;
+            }
+        }
+        finally
+        {
+            _busy = false;
         }
     }
 
@@ -75,6 +97,8 @@
     private MapView? _view;
 
     private bool _mapRendered;
+    private bool _busy;
+    private bool _codeLayerAdded;
     private bool _markup;
 
     private string _kmlLayerUrl = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=kml&minmagnitude=5.8";

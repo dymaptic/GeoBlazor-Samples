@@ -9,6 +9,10 @@
     driving directions!
 </p>
 <button @onclick="Clear" class="btn btn-danger">Clear</button>
+@if (_routeError is not null)
+{
+    <div class="alert alert-danger" role="alert">@_routeError</div>
+}
 <MapView Longitude="-117.195"
          Latitude="34.057"
          Zoom="13"
@@ -56,19 +60,71 @@
 
     [Inject]
     public required RouteService RouteService { get; set; }
+
+    [Inject]
+    public required ILogger<RoutesAndDirections> Logger { get; set; }
     
     private async Task OnClick(ClickEvent clickEvent)
     {
+        // Capture the clear generation before the first await: if a Clear has run by the time this click is
+        // processed, the stop belongs to the pre-Clear map and must not be added to the cleared layer.
+        int clearGeneration = _clearGeneration;
         Graphic stop = new(clickEvent.MapPoint, _stopSymbol);
-        await _routeLayer!.Add(stop);
-        List<Graphic> stops = _routeParameters.FeatureSetStops!.Features!.ToList();
-        stops.Add(stop);
-        _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops with {Features = stops.ToArray()};
+        int requestId;
+        bool solveRoute;
+        RouteParameters solveParameters;
 
-        if (_routeParameters.FeatureSetStops.Features?.Length >= 2)
+        // Blazor does not serialize event handlers, so guard the layer and the shared route parameters: two
+        // overlapping clicks would otherwise both remove the same route graphic and add a polyline each.
+        await _routeLock.WaitAsync();
+        try
         {
-            RouteSolveResult result = await RouteService.Solve(_routeUrl, _routeParameters);
+            // Clear ran after this click arrived; the stop is stale and must not reappear on the cleared layer.
+            if (clearGeneration != _clearGeneration) return;
+
+            requestId = ++_routeRequestId;
+            await _routeLayer!.Add(stop);
+            List<Graphic> stops = _routeParameters.FeatureSetStops!.Features!.ToList();
+            stops.Add(stop);
+            FeatureSet stopSet = _routeParameters.FeatureSetStops! with {Features = stops.ToArray()};
+            _routeParameters.FeatureSetStops = stopSet;
+            solveRoute = stopSet.Features!.Length >= 2;
+
+            // The solve below runs outside the lock while OnClick and Clear reassign FeatureSetStops on the
+            // shared parameters; give it the stop list captured under the lock.
+            solveParameters = _routeParameters with {FeatureSetStops = stopSet};
+        }
+        finally
+        {
+            _routeLock.Release();
+        }
+
+        if (!solveRoute) return;
+
+        RouteSolveResult result;
+        try
+        {
+            result = await RouteService.Solve(_routeUrl, solveParameters);
+        }
+        catch (Exception exception)
+        {
+            // A failed solve must not escape as an unhandled page error.
+            await HandleSolveFailure(exception, requestId);
+            return;
+        }
+
+        await _routeLock.WaitAsync();
+        try
+        {
+            // A newer stop or a Clear landing while this solve was in flight supersedes its result.
+            if (requestId != _routeRequestId) return;
+
             await ShowRoute(result);
+            _routeError = null;
+        }
+        finally
+        {
+            _routeLock.Release();
         }
     }
     
@@ -78,18 +134,75 @@
 
         if (routeGraphic is null) return;
         await routeGraphic.SetSymbol(_routeSymbol);
+
+        // A new stop re-solves the whole route. Remove the previous route polyline so the layer does not
+        // accumulate one route per solve; the stop markers stay where they are.
+        if (_routeGraphic is not null)
+        {
+            await _routeLayer!.Remove(_routeGraphic);
+        }
+
         await _routeLayer!.Add(routeGraphic);
+        _routeGraphic = routeGraphic;
         _directions = result.RouteResults!.Select(r => r.Directions!).ToArray();
+    }
+
+    private async Task HandleSolveFailure(Exception exception, int requestId)
+    {
+        Logger.LogWarning(exception, "The route solve failed; the stops stay on the map without a route.");
+
+        await _routeLock.WaitAsync();
+        try
+        {
+            // A newer stop or a Clear landing while the failed solve was in flight owns the map state.
+            if (requestId != _routeRequestId) return;
+
+            // The stop just added stays on the layer and in the parameters, so the previous route
+            // polyline and directions no longer match the stops. Drop both and say the solve failed;
+            // the next click re-solves with the full stop list.
+            if (_routeGraphic is not null)
+            {
+                await _routeLayer!.Remove(_routeGraphic);
+                _routeGraphic = null;
+            }
+
+            _directions = [];
+            _routeError = "Unable to solve the route. Click the map again to retry, or Clear to start over.";
+        }
+        finally
+        {
+            _routeLock.Release();
+        }
     }
 
     private async Task Clear()
     {
-        _directions = [];
-        _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops! with {Features = []};
-        await _routeLayer!.Clear();
+        // Take the same lock so a Clear cannot interleave with a stop add or a route swap, and bump the request
+        // counter so a solve still in flight discards its result instead of re-adding the route afterwards.
+        // Bumping the clear generation marks every click that arrived before this Clear, so a click processed
+        // only after it skips adding its stop to the cleared layer.
+        await _routeLock.WaitAsync();
+        try
+        {
+            _routeRequestId++;
+            _clearGeneration++;
+            _routeError = null;
+            _directions = [];
+            _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops! with {Features = []};
+            _routeGraphic = null;
+            await _routeLayer!.Clear();
+        }
+        finally
+        {
+            _routeLock.Release();
+        }
     }
 
+    private Graphic? _routeGraphic;
     private GraphicsLayer? _routeLayer;
+    private readonly SemaphoreSlim _routeLock = new(1, 1);
+    private int _routeRequestId;
+    private int _clearGeneration;
     private readonly SimpleMarkerSymbol _stopSymbol = new(new Outline(new MapColor("white"), width: 5), new MapColor("white"), 
         style: SimpleMarkerSymbolStyle.Cross, size: 15);
     private readonly SimpleLineSymbol _routeSymbol = new(new MapColor(0, 0, 255, 0.5), 5);
@@ -105,5 +218,6 @@
     
     private readonly string _routeUrl = "https://route-api.arcgis.com/arcgis/rest/services/World/Route/NAServer/Route_World";
     private DirectionsFeatureSet[] _directions = [];
+    private string? _routeError;
 
 }

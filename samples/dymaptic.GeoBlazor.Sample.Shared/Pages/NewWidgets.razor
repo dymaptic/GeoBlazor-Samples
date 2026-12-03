@@ -60,10 +60,16 @@ else
             <Basemap>
                 <BasemapStyle Name="BasemapStyleName.ArcgisTopographic" />
             </Basemap>
+            @if (_selected == "Directions")
+            {
+                <RouteLayer ArcGISLayerId="@RouteLayerId" />
+            }
         </Map>
         @if (_selected == "Directions")
         {
-            <DirectionsWidget Position="OverlayPosition.TopRight" />
+            @* The typed MapLayerId parameter did not link this widget to the route layer; the attribute form does.
+               The map's layers are added before its widgets, so the RouteLayer is already there to be found. *@
+            <DirectionsWidget Position="OverlayPosition.TopRight" map-layer-id="@RouteLayerId" />
         }
         else
         {
@@ -95,4 +101,6 @@ else
     private string _selected = "NavigationToggle";
 
     private Task OnSelectionChanged() => InvokeAsync(StateHasChanged);
+
+    private const string RouteLayerId = "directions-route-layer";
 }
