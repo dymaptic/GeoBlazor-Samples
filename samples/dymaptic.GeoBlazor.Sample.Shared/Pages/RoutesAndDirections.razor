@@ -78,7 +78,16 @@
 
         if (routeGraphic is null) return;
         await routeGraphic.SetSymbol(_routeSymbol);
+
+        // A new stop re-solves the whole route. Remove the previous route polyline so the layer does not
+        // accumulate one route per solve; the stop markers stay where they are.
+        if (_routeGraphic is not null)
+        {
+            await _routeLayer!.Remove(_routeGraphic);
+        }
+
         await _routeLayer!.Add(routeGraphic);
+        _routeGraphic = routeGraphic;
         _directions = result.RouteResults!.Select(r => r.Directions!).ToArray();
     }
 
@@ -86,9 +95,11 @@
     {
         _directions = [];
         _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops! with {Features = []};
+        _routeGraphic = null;
         await _routeLayer!.Clear();
     }
 
+    private Graphic? _routeGraphic;
     private GraphicsLayer? _routeLayer;
     private readonly SimpleMarkerSymbol _stopSymbol = new(new Outline(new MapColor("white"), width: 5), new MapColor("white"), 
         style: SimpleMarkerSymbolStyle.Cross, size: 15);
