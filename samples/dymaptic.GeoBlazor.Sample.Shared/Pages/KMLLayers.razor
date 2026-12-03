@@ -71,9 +71,9 @@
         try
         {
             // Track the layer this button owns instead of asking whether the map has any layer at all. The markup
-            // button can put a layer on the map that this one never created, and RemoveLayer returns silently for
-            // a layer the map does not hold, so the old test removed nothing. It also threw, because the layer it
-            // passed in that branch was still null.
+            // button can put a layer on the map that this one never created, and RemoveLayer ignores a layer the
+            // map does not hold, so an any-layer test can pick the wrong branch. In the null case it threw instead,
+            // because the layer this branch passed was never created.
             if (!_codeLayerAdded)
             {
                 _kmlSampleLayer = new(_kmlLayerUrl);
