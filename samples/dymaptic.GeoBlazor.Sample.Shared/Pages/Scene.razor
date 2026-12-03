@@ -120,6 +120,14 @@
                 await _cSharpGraphic!.Attributes.AddOrUpdate("Date", dt);
             }
         }
+        else if (attributeName == "Number")
+        {
+            if (int.TryParse(arg.Value?.ToString(), out int number))
+            {
+                await _polygonGraphic!.Attributes.AddOrUpdate(attributeName, number);
+                await _cSharpGraphic!.Attributes.AddOrUpdate(attributeName, number);
+            }
+        }
         else
         {
             await _polygonGraphic!.Attributes.AddOrUpdate(attributeName, arg.Value!);
