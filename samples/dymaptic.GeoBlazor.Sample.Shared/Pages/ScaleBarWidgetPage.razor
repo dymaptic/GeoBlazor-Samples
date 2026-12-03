@@ -22,8 +22,8 @@
     <div class="spaced-row">
         <label for="style-select">Style:</label>
         <select id="style-select" @bind="_style">
-            <option value="@ScaleBarWidgetStyle.Ruler">Ruler</option>
-            <option value="@ScaleBarWidgetStyle.Line">Line</option>
+            <option value="@ScaleBarStyle.Ruler">Ruler</option>
+            <option value="@ScaleBarStyle.Line">Line</option>
         </select>
     </div>
 </div>
@@ -36,7 +36,7 @@
     </Map>
     <ScaleBarWidget Position="OverlayPosition.BottomLeft"
                     Unit="@_unit"
-                    Style="@_style" />
+                    BarStyle="@_style" />
 </MapView>
 
 @code {
@@ -60,5 +60,5 @@
         "Blazor application without writing JavaScript.";
 
     private ScaleUnit _unit = ScaleUnit.Imperial;
-    private ScaleBarWidgetStyle _style = ScaleBarWidgetStyle.Ruler;
+    private ScaleBarStyle _style = ScaleBarStyle.Ruler;
 }

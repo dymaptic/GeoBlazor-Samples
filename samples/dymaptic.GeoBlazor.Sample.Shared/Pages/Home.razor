@@ -95,7 +95,11 @@
         try
         {
             _ = JsRuntime.InvokeVoidAsync("localStorage.setItem", "geoBlazorLoaded", "true");
-            _ = _mapView!.DisposeAsync();
+            // The preload MapView only renders on the first visit (_jsLoaded == false), so it is null otherwise.
+            if (_mapView is not null)
+            {
+                _ = _mapView.DisposeAsync();
+            }
         }
         catch
         {

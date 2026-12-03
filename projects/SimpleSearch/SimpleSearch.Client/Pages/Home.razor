@@ -7,7 +7,7 @@
          Style="height: 500px; width: 100%;" 
          Latitude="35.855398" 
          Longitude="-78.815522" 
-         OnClick="OnClick">
+         OnViewClick="OnClick">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisStreets" />
@@ -16,7 +16,7 @@
     </Map>
     <SearchWidget @ref="_searchWidget" 
                   Position="OverlayPosition.TopRight"
-                  ResultGraphicEnabled="false"
+                  ResultGraphicDisabled="true"
                   OnSelectResult="OnSelectResult" />
     <PopupWidget DockEnabled="true">
         <PopupDockOptions Position="dymaptic.GeoBlazor.Enums.PopupDockPosition.BottomRight" />

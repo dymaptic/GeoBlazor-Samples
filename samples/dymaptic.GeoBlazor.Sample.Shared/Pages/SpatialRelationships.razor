@@ -30,12 +30,10 @@
 
         </GraphicsLayer>
     </Map>
-    <SketchWidget Position="OverlayPosition.TopRight" 
-                  UpdateOnGraphicClick="true" 
+    <SketchWidget Position="OverlayPosition.TopRight"
                   OnCreate="OnSketchCreate"
                   OnUpdate="OnSketchUpdate"
                   Layer="@(_graphicsLayer)"
-                  EventRateLimitInMilliseconds="200"
                   HideSelectionToolsLassoSelection="true"
                   HideSelectionToolsRectangleSelection="true"
                   HideCreateToolsPoint="true"

@@ -263,13 +263,14 @@
         <div id="population-slider"></div>
     </div>
 
-    <SliderWidget ContainerId="population-slider"
+    <SliderWidget @ref="_populationSlider"
+                  ContainerId="population-slider"
                   Min="0"
                   Max="1_000_000"
                   Values="@([_selectedPopulation])"
-                  StepInterval="10_000"
-                  SnapOnClickEnabled="false"
-                  OnThumbDrag="OnSliderThumbDrag"
+                  Steps="_populationSteps"
+                  Precision="0"
+                  OnChange="OnPopulationSliderChange"
                   View="_view"/>
 }
 
@@ -289,7 +290,8 @@
         "Above the scene is a radio group with five options: a static City Pool Permits map, a USA-services " +
         "layer with toggleable Highways/Cities/Railroads/States sublayers (with click-to-toggle chips below the map), " +
         "a population-filtered cities sublayer driven by a SliderWidget that updates the layer's " +
-        "DefinitionExpression as the user drags, sublayers with custom SimpleRenderers for state/highway/city " +
+        "DefinitionExpression when the user releases the slider thumb or commits a keyboard change, " +
+        "sublayers with custom SimpleRenderers for state/highway/city " +
         "symbols, and sublayers with custom Labels including state-name and city-name text symbols at " +
         "different scale ranges. As the user changes the radio selection the corresponding MapImageLayer " +
         "configuration is rendered, and the view zooms to the layer's extent or to a Chicago-area view for " +
@@ -318,15 +320,20 @@
         StateHasChanged();
     }
 
-    private async Task OnSliderThumbDrag(SliderThumbDragEvent dragEvent)
+    // The arcgis-slider component's change event fires once the user commits a value (thumb release or
+    // keyboard), and carries no payload, so read the committed value back from the widget.
+    private async Task OnPopulationSliderChange()
     {
-        _selectedPopulation = dragEvent.Value;
+        IReadOnlyList<double>? values = await _populationSlider!.GetValues();
 
-        if (dragEvent.State == SliderThumbDragState.Stop)
+        if (values is not [var population, ..] || _cities is null)
         {
-            _cityDefinitionExpression = $"pop2000 > {_selectedPopulation}";
-            await _cities!.Refresh();
+            return;
         }
+
+        _selectedPopulation = population;
+        _cityDefinitionExpression = $"pop2000 > {_selectedPopulation}";
+        await _cities.SetDefinitionExpression(_cityDefinitionExpression);
     }
 
     private bool CitiesVisible => _cities?.Visible ?? true;
@@ -340,6 +347,10 @@
     private Sublayer? _highways;
     private Sublayer? _states;
     private Sublayer? _railroads;
+    private SliderWidget? _populationSlider;
+    // Snap points every 10,000 people, from 0 to 1,000,000.
+    private readonly IReadOnlyList<double> _populationSteps =
+        Enumerable.Range(0, 101).Select(i => i * 10_000d).ToList();
     private double _selectedPopulation = 100_000;
     private string _cityDefinitionExpression = "pop2000 > 100000";
 }
