@@ -59,21 +59,33 @@
     
     private async Task OnClick(ClickEvent clickEvent)
     {
+        // Capture the clear generation before the first await: if a Clear has run by the time this click is
+        // processed, the stop belongs to the pre-Clear map and must not be added to the cleared layer.
+        int clearGeneration = _clearGeneration;
         Graphic stop = new(clickEvent.MapPoint, _stopSymbol);
         int requestId;
         bool solveRoute;
+        RouteParameters solveParameters;
 
         // Blazor does not serialize event handlers, so guard the layer and the shared route parameters: two
         // overlapping clicks would otherwise both remove the same route graphic and add a polyline each.
         await _routeLock.WaitAsync();
         try
         {
+            // Clear ran after this click arrived; the stop is stale and must not reappear on the cleared layer.
+            if (clearGeneration != _clearGeneration) return;
+
             requestId = ++_routeRequestId;
             await _routeLayer!.Add(stop);
             List<Graphic> stops = _routeParameters.FeatureSetStops!.Features!.ToList();
             stops.Add(stop);
-            _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops with {Features = stops.ToArray()};
-            solveRoute = _routeParameters.FeatureSetStops.Features?.Length >= 2;
+            FeatureSet stopSet = _routeParameters.FeatureSetStops! with {Features = stops.ToArray()};
+            _routeParameters.FeatureSetStops = stopSet;
+            solveRoute = stopSet.Features!.Length >= 2;
+
+            // The solve below runs outside the lock while OnClick and Clear reassign FeatureSetStops on the
+            // shared parameters; give it the stop list captured under the lock.
+            solveParameters = _routeParameters with {FeatureSetStops = stopSet};
         }
         finally
         {
@@ -82,7 +94,17 @@
 
         if (!solveRoute) return;
 
-        RouteSolveResult result = await RouteService.Solve(_routeUrl, _routeParameters);
+        RouteSolveResult result;
+        try
+        {
+            result = await RouteService.Solve(_routeUrl, solveParameters);
+        }
+        catch (JSException)
+        {
+            // A solve racing rapid input can fail server-side; leave the map unchanged rather than
+            // surfacing an unhandled page error.
+            return;
+        }
 
         await _routeLock.WaitAsync();
         try
@@ -121,10 +143,13 @@
     {
         // Take the same lock so a Clear cannot interleave with a stop add or a route swap, and bump the request
         // counter so a solve still in flight discards its result instead of re-adding the route afterwards.
+        // Bumping the clear generation marks every click that arrived before this Clear, so a click processed
+        // only after it skips adding its stop to the cleared layer.
         await _routeLock.WaitAsync();
         try
         {
             _routeRequestId++;
+            _clearGeneration++;
             _directions = [];
             _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops! with {Features = []};
             _routeGraphic = null;
@@ -140,6 +165,7 @@
     private GraphicsLayer? _routeLayer;
     private readonly SemaphoreSlim _routeLock = new(1, 1);
     private int _routeRequestId;
+    private int _clearGeneration;
     private readonly SimpleMarkerSymbol _stopSymbol = new(new Outline(new MapColor("white"), width: 5), new MapColor("white"), 
         style: SimpleMarkerSymbolStyle.Cross, size: 15);
     private readonly SimpleLineSymbol _routeSymbol = new(new MapColor(0, 0, 255, 0.5), 5);
