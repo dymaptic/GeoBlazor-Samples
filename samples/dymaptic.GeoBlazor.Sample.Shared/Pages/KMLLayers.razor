@@ -59,14 +59,19 @@
     // ReSharper disable once InconsistentNaming
     public async Task AddRemoveKMLLayer()
     {
-        if (_view!.Map!.Layers is null || !_view.Map.Layers.Any())
+        // Track the layer this button owns instead of asking whether the map has any layer at all: the
+        // "Add new KML Layer in Markup" button can put a layer on the map that this one never created, and
+        // RemoveLayer on a layer that is not in the map does nothing.
+        if (!_codeLayerAdded)
         {
             _kmlSampleLayer = new(_kmlLayerUrl);
-            await _view.AddLayer(_kmlSampleLayer);
+            await _view!.AddLayer(_kmlSampleLayer);
+            _codeLayerAdded = true;
         }
         else
         {
-            await _view.RemoveLayer(_kmlSampleLayer!);
+            await _view!.RemoveLayer(_kmlSampleLayer!);
+            _codeLayerAdded = false;
         }
     }
 
@@ -75,6 +80,7 @@
     private MapView? _view;
 
     private bool _mapRendered;
+    private bool _codeLayerAdded;
     private bool _markup;
 
     private string _kmlLayerUrl = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=kml&minmagnitude=5.8";
