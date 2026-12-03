@@ -97,7 +97,13 @@
 
             // The seeded line already crosses the seeded rectangle, so compute once here; waiting for the first
             // sketch event leaves the legend showing every relationship as False on a freshly loaded page.
-            await RecalculateRelationships();
+            // The geometries just seeded are used directly: reading them back out of the graphics layer can come
+            // up empty while the layer is still rendering, which left every relationship False on a slow load.
+            if (_startingGraphic1.Geometry is { } seededGeometry1
+                && _startingGraphic2.Geometry is { } seededGeometry2)
+            {
+                await UpdateRelationshipResults(seededGeometry1, seededGeometry2, _cts.Token);
+            }
         }
     }
 
@@ -139,6 +145,11 @@
         try
         {
             Graphic[] currentGraphics = _graphicsLayer!.Graphics.ToArray();
+            if (currentGraphics.Length < 2)
+            {
+                return;
+            }
+
             Geometry? geometry1 = await currentGraphics[0].GetGeometry();
             Geometry? geometry2 = await currentGraphics[1].GetGeometry();
 
