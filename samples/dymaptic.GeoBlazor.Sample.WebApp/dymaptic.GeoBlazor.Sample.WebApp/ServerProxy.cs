@@ -2,7 +2,10 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Primitives;
 using Polly;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using System.Net;
+using System.Net.Sockets;
 
 
 namespace dymaptic.GeoBlazor.Sample.WebApp;
@@ -18,34 +21,36 @@ public static class ServerProxy
             .AddResilienceHandler("ProxyPipeline",
                 static builder =>
                 {
+                    // Outermost, so the whole call including retries is bounded. It sits below the
+                    // 100 second HttpClient.Timeout on purpose: this strategy's own timeout produces a
+                    // clear 504, where the client's produces an opaque cancellation.
+                    builder.AddTimeout(TotalTimeout);
+
                     builder.AddRetry(new HttpRetryStrategyOptions
                     {
                         BackoffType = DelayBackoffType.Exponential,
-                        MaxRetryAttempts = 10,
+                        MaxRetryAttempts = RetryAttemptLimit,
+                        MaxDelay = RetryMaxDelay,
                         UseJitter = true,
-                        Delay = TimeSpan.FromMilliseconds(500),
-                        ShouldHandle = static args => ValueTask.FromResult(args.Outcome.Exception is not null ||
-                            args.Outcome.Result?.StatusCode is
-                                HttpStatusCode.RequestTimeout or
-                                HttpStatusCode.TooManyRequests or
-                                HttpStatusCode.BadGateway or
-                                HttpStatusCode.ServiceUnavailable or
-                                HttpStatusCode.GatewayTimeout or
-                                HttpStatusCode.BadRequest)
+                        Delay = RetryDelay,
+                        ShouldHandle = static args => ValueTask.FromResult(IsRetryable(args.Outcome.Exception,
+                            args.Outcome.Result?.StatusCode))
                     });
 
+                    // The breaker is shared by every proxied host, so it counts only signals that say this
+                    // process or its network is in trouble: slow and throttled attempts. A failure that
+                    // belongs to one upstream, such as a name that does not resolve, a refused connection, or
+                    // a server error, would otherwise pause the pages whose upstreams do work.
                     builder.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
                     {
                         SamplingDuration = TimeSpan.FromSeconds(10),
                         FailureRatio = 0.2,
                         MinimumThroughput = 3,
-                        ShouldHandle = static args => ValueTask.FromResult(args.Outcome.Exception is not null ||
-                            args.Outcome.Result?.StatusCode is
-                                HttpStatusCode.RequestTimeout or
-                                HttpStatusCode.TooManyRequests)
+                        ShouldHandle = static args => ValueTask.FromResult(
+                            CountsTowardCircuitBreaker(args.Outcome.Exception, args.Outcome.Result?.StatusCode))
                     });
 
-                    builder.AddTimeout(TimeSpan.FromSeconds(30));
+                    builder.AddTimeout(RequestTimeout);
                 });
     }
 
@@ -159,6 +164,62 @@ public static class ServerProxy
         {
             return Microsoft.AspNetCore.Http.Results.Problem($"Proxy error: {ex.Message}", statusCode: 502);
         }
+        catch (BrokenCircuitException)
+        {
+            return Microsoft.AspNetCore.Http.Results.Problem(
+                "Proxy error: the upstream server failed repeatedly, so requests are paused.",
+                statusCode: 503);
+        }
+        catch (Exception ex) when (ex is TimeoutRejectedException or OperationCanceledException)
+        {
+            // Both timeouts arrive here, so the message names no single budget.
+            return Microsoft.AspNetCore.Http.Results.Problem(
+                "Proxy error: the upstream server did not answer in time.",
+                statusCode: 504);
+        }
+    }
+
+    private static bool IsRetryable(Exception? exception, HttpStatusCode? statusCode)
+    {
+        return exception is null
+            ? IsTransientStatusCode(statusCode)
+            : IsTransientException(exception);
+    }
+
+    private static bool CountsTowardCircuitBreaker(Exception? exception, HttpStatusCode? statusCode)
+    {
+        return exception is TimeoutRejectedException
+            || statusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests;
+    }
+
+    /// <summary>
+    ///     Decides whether a failed proxy attempt is worth repeating. Only a failure that might not recur
+    ///     earns a retry: a timeout, a transport error, or a server error or throttling status. A name that
+    ///     does not resolve, an address that does not accept connections, and a request the upstream
+    ///     rejected as invalid fail the same way every time, so retrying them only delays the error the
+    ///     caller needs to see.
+    /// </summary>
+    private static bool IsTransientException(Exception exception)
+    {
+        return exception switch
+        {
+            TimeoutRejectedException => true,
+            HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } => false,
+            HttpRequestException { InnerException: SocketException { SocketErrorCode: SocketError.HostNotFound } } =>
+                false,
+            HttpRequestException => true,
+            _ => false
+        };
+    }
+
+    private static bool IsTransientStatusCode(HttpStatusCode? statusCode)
+    {
+        return statusCode is HttpStatusCode.RequestTimeout
+            or HttpStatusCode.TooManyRequests
+            or HttpStatusCode.InternalServerError
+            or HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable
+            or HttpStatusCode.GatewayTimeout;
     }
 
     private static void UpdateWfsQuery(Dictionary<string, string> queryDict, string targetUrl, IMemoryCache memoryCache)
@@ -184,4 +245,14 @@ public static class ServerProxy
             }
         }
     }
+
+    // A dead upstream host must not hold a map page in `loading`. A name that does not resolve now costs a
+    // single attempt, and every transient failure is retried twice with a backoff capped at four seconds. The
+    // 95 second total sits inside the 100 second HttpClient.Timeout, so even a host that accepts connections
+    // and then says nothing ends in this pipeline's own 504.
+    private const int RetryAttemptLimit = 2;
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan RetryMaxDelay = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan TotalTimeout = TimeSpan.FromSeconds(95);
 }
