@@ -64,9 +64,20 @@
         // RemoveLayer on a layer that is not in the map does nothing.
         if (!_codeLayerAdded)
         {
-            _kmlSampleLayer = new(_kmlLayerUrl);
-            await _view!.AddLayer(_kmlSampleLayer);
+            // Claim the layer before awaiting the add: Blazor does not serialize click handlers, so a second
+            // click landing mid-flight would otherwise take the add branch again and orphan the first layer.
             _codeLayerAdded = true;
+            _kmlSampleLayer = new(_kmlLayerUrl);
+
+            try
+            {
+                await _view!.AddLayer(_kmlSampleLayer);
+            }
+            catch
+            {
+                _codeLayerAdded = false;
+                throw;
+            }
         }
         else
         {
