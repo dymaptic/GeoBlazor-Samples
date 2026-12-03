@@ -10,10 +10,12 @@
     The straight distance between two or more points can be measured using the DistanceMeasurement2D widget. The widget displays the horizontal distance.
 </p>
 <p class="instructions">
-    To try the measurement widgets, click the area or distance button in the top-right corner of the map, then click on the map to start measuring. Double-click to finish the measurement.
+    To try the measurement widgets, click the area or distance button in the top-right corner of the map, then
+    click on the map to place points. Double-click to finish the measurement.
 </p>
 <p class="instructions">
-    To see the detailed widget panel, including options to change units, click the "Show Details" button.
+    The active widget's panel appears in the bottom-right corner of the map, with options to change the
+    measurement units.
 </p>
 
 <MapView Class="map-view" @ref="_mapView">
@@ -35,25 +37,17 @@
             </div>
         </div>
     </CustomOverlay>
-    @* TODO: ArcGIS V5 re-adds the ability to hide/show this *@
-    @* <CustomOverlay Position="OverlayPosition.BottomLeft">
-        <button class="btn btn-primary" @onclick="ToggleDetails">
-            @(_showDetails ? "Hide" : "Show") Details
-        </button>
-    </CustomOverlay> *@
+    @* Each button renders its own widget, so switching tools takes the panel of the other one away.
+       The map builds the widget after this render, which is why the click handlers wait for it. *@
     @if (_distanceBtnActive)
     {
         <DistanceMeasurement2DWidget @ref="_distanceWidget"
-                                        Position="OverlayPosition.BottomRight"
-                                        Visible="@_showDetails" />
+                                     Position="OverlayPosition.BottomRight" />
     }
     @if (_areaBtnActive)
     {
-        <div id="area-widget-holder" style="display: none">
-            <AreaMeasurement2DWidget @ref="_areaWidget" 
-                                    Position="OverlayPosition.BottomRight"
-                                    Visible="@_showDetails" />
-        </div>
+        <AreaMeasurement2DWidget @ref="_areaWidget"
+                                 Position="OverlayPosition.BottomRight" />
     }
 </MapView>
 
@@ -75,69 +69,151 @@
         "Clicking the line button starts the DistanceMeasurement2D widget so the user clicks on the map to " +
         "drop points and double-clicks to finish, displaying the horizontal distance between points; clicking " +
         "the area button starts the AreaMeasurement2D widget for polygon area measurement. " +
-        "A 'Show Details' button in the bottom-left corner toggles between a compact mode (where the widget UI " +
-        "is hidden in an off-map container) and a full panel anchored to the bottom-right of the map that " +
-        "exposes options to change measurement units. " +
+        "The active widget opens its measurement panel in the bottom-right corner of the map, which exposes " +
+        "options to change measurement units. " +
         "The sample is intended to demonstrate interactive measurement tooling in a Blazor application " +
         "without writing JavaScript.";
 
     private async Task OnDistanceButtonClicked()
     {
-        if (_areaWidget is not null)
+        CancellationToken cancellationToken = BeginStart();
+
+        if (_areaBtnActive && _areaWidget is { IsDisposed: false })
         {
-            Console.WriteLine("Clearing area widget");
             await _areaWidget.Clear();
         }
 
         _distanceBtnActive = true;
         _areaBtnActive = false;
         _toolOverlay!.Refresh();
+
+        // Queue the render so the widget is created while the wait below runs.
         StateHasChanged();
 
-        await InvokeAsync(async () =>
+        StartResult result = await StartMeasurementAsync(
+            async () => _distanceWidget is { IsDisposed: false } && CanMeasure(await _distanceWidget.GetState()),
+            () => _distanceWidget!.Start(),
+            cancellationToken);
+
+        if (result == StartResult.NeverBuilt)
         {
-            Console.WriteLine("Refreshing distance widget");
-            if (_distanceWidget is not null)
-            {
-                Console.WriteLine("Starting distance widget");
-                await _distanceWidget.Start();
-            }
-        });
+            _distanceBtnActive = false;
+            Console.WriteLine("The distance widget was never built, so the measurement did not start.");
+        }
     }
 
     private async Task OnAreaButtonClicked()
     {
-        if (_distanceWidget is not null)
+        CancellationToken cancellationToken = BeginStart();
+
+        if (_distanceBtnActive && _distanceWidget is { IsDisposed: false })
         {
-            Console.WriteLine("Clearing distance widget");
             await _distanceWidget.Clear();
         }
 
         _areaBtnActive = true;
         _distanceBtnActive = false;
         _toolOverlay!.Refresh();
+
         StateHasChanged();
 
-        await InvokeAsync(async () =>
+        StartResult result = await StartMeasurementAsync(
+            async () => _areaWidget is { IsDisposed: false } && CanMeasure(await _areaWidget.GetState()),
+            () => _areaWidget!.Start(),
+            cancellationToken);
+
+        if (result == StartResult.NeverBuilt)
         {
-            Console.WriteLine("Refreshing area widget");
-            if (_areaWidget is not null)
-            {
-                Console.WriteLine("Starting area widget");
-                await _areaWidget.Start();
-            }
-        });
+            _areaBtnActive = false;
+            Console.WriteLine("The area widget was never built, so the measurement did not start.");
+        }
     }
 
-    private void ToggleDetails()
+    /// <summary>
+    ///     Cancels the wait a previous click started, so a tool switch mid-wait cannot start a widget
+    ///     the user has already moved away from.
+    /// </summary>
+    private CancellationToken BeginStart()
     {
-        _showDetails = !_showDetails;
+        _pendingStart?.Cancel();
+        _pendingStart?.Dispose();
+        _pendingStart = new CancellationTokenSource();
+
+        return _pendingStart.Token;
     }
+
+    /// <summary>
+    ///     Starts the measurement once ArcGIS has built the widget that the click just rendered.
+    ///     A measurement widget cannot start until the map has created it, so its state doubles as the
+    ///     readiness check.
+    /// </summary>
+    private static async Task<StartResult> StartMeasurementAsync(Func<Task<bool>> isReady, Func<Task> start,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            for (int attempt = 0; attempt < StartAttempts; attempt++)
+            {
+                if (await isReady())
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await start();
+
+                    return StartResult.Started;
+                }
+
+                await Task.Delay(100, cancellationToken);
+            }
+
+            return StartResult.NeverBuilt;
+        }
+        catch (OperationCanceledException)
+        {
+            // Another tool was selected while this one was still waiting.
+            return StartResult.Superseded;
+        }
+        catch (ObjectDisposedException)
+        {
+            // The page or the widget was disposed while this one was still waiting.
+            return StartResult.Superseded;
+        }
+    }
+
+    /// <summary>
+    ///     Whether the distance widget can begin a measurement. A widget the map has just created
+    ///     reports "disabled" until it is attached to the view, and a missing state means it has not
+    ///     been created at all.
+    /// </summary>
+    private static bool CanMeasure(DistanceMeasurement2DState? state)
+    {
+        return state is DistanceMeasurement2DState.Ready
+            or DistanceMeasurement2DState.Measuring
+            or DistanceMeasurement2DState.Measured;
+    }
+
+    /// <summary>
+    ///     Whether the area widget can begin a measurement.
+    /// </summary>
+    private static bool CanMeasure(AreaMeasurement2DState? state)
+    {
+        return state is AreaMeasurement2DState.Ready
+            or AreaMeasurement2DState.Measuring
+            or AreaMeasurement2DState.Measured;
+    }
+
+    private enum StartResult
+    {
+        Started,
+        Superseded,
+        NeverBuilt
+    }
+
+    private const int StartAttempts = 50;
+    private CancellationTokenSource? _pendingStart;
     private DistanceMeasurement2DWidget? _distanceWidget;
     private AreaMeasurement2DWidget? _areaWidget;
     private MapView? _mapView;
     private CustomOverlay? _toolOverlay;
     private bool _areaBtnActive;
     private bool _distanceBtnActive;
-    private bool _showDetails;
 }
