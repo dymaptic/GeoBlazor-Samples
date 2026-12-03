@@ -14,6 +14,10 @@
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisNavigation" />
         </Basemap>
+        @* The layer must be a child of the Map. A layer declared outside the MapView is never built in
+           JavaScript, so its QueryFeatures call has nothing to run against. *@
+        <FeatureLayer @ref="QueryFeatureLayer"
+                      Url="https://services3.arcgis.com/GVgbJbqm8hXASVYi/arcgis/rest/services/LA_County_Parcels/FeatureServer/0" />
     </Map>
 
     <CustomOverlay Position="OverlayPosition.TopRight">
@@ -26,9 +30,7 @@
     </CustomOverlay>
 </MapView>
 
-@* Declare these outside the map view for reference/passing into the Query *@
-<FeatureLayer @ref="QueryFeatureLayer"
-              Url="https://services3.arcgis.com/GVgbJbqm8hXASVYi/arcgis/rest/services/LA_County_Parcels/FeatureServer/0" />
+@* The symbol and popup template travel with the query and its result graphics, so they stay outside the map. *@
 <SimpleFillSymbol @ref="Symbol" Color="@(new MapColor(20, 130, 200, 0.5))">
     <Outline Color="@(new MapColor("white"))" Width="0.5" />
 </SimpleFillSymbol>
@@ -75,30 +77,35 @@
         var whereClause = e.Value!.ToString();
         if (whereClause == _parcelLayerSql[0]) return;
 
+        // Query the parcels inside the current view, the way the ArcGIS sample sets query.geometry from
+        // view.extent. Query.UseViewExtent is only read by the library's view-level query helper, so a
+        // FeatureLayer.QueryFeatures call has to be given the extent explicitly.
         var query = new Query
             {
                 Where = whereClause,
+                Geometry = await View!.GetExtent(),
                 OutFields = new HashSet<string>
             {
                 "APN", "UseType", "TaxRateCity", "Roll_LandValue"
             },
                 ReturnGeometry = true,
-                SpatialRelationship = RestSpatialRelationship.Intersects,
-                UseViewExtent = true
+                SpatialRelationship = RestSpatialRelationship.Intersects
             };
         
         FeatureSet? result = await QueryFeatureLayer!.QueryFeatures(query);
-        
-        if (result?.Features is null || result.Features.Length == 0) return;
-        
-        List<Graphic> graphics = [];
 
-        foreach (Graphic graphic in result.Features)
-        {
-            await graphic.SetSymbol(Symbol!);
-            await graphic.SetPopupTemplate(Popup!);
-            graphics.Add(graphic);
-        }
+        // Each selection replaces the previous result set, the way the ArcGIS sample's displayResults does,
+        // including a selection that matches nothing.
+        await View!.ClearGraphics();
+
+        if (result?.Features is null || result.Features.Length == 0) return;
+
+        // Build the result graphics with their symbol and popup already set, so the view can add them in
+        // batches. Setting both on each feature through the graphic's own interop calls costs one round trip
+        // per feature, which takes tens of seconds for a full page of parcels.
+        List<Graphic> graphics = result.Features
+            .Select(feature => new Graphic(feature.Geometry, Symbol, Popup, feature.Attributes))
+            .ToList();
 
         await View!.AddGraphics(graphics);
     }
