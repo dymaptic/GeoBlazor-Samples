@@ -9,6 +9,10 @@
     driving directions!
 </p>
 <button @onclick="Clear" class="btn btn-danger">Clear</button>
+@if (_routeError is not null)
+{
+    <div class="alert alert-danger" role="alert">@_routeError</div>
+}
 <MapView Longitude="-117.195"
          Latitude="34.057"
          Zoom="13"
@@ -56,6 +60,9 @@
 
     [Inject]
     public required RouteService RouteService { get; set; }
+
+    [Inject]
+    public required ILogger<RoutesAndDirections> Logger { get; set; }
     
     private async Task OnClick(ClickEvent clickEvent)
     {
@@ -99,10 +106,10 @@
         {
             result = await RouteService.Solve(_routeUrl, solveParameters);
         }
-        catch (JSException)
+        catch (Exception exception)
         {
-            // A solve racing rapid input can fail server-side; leave the map unchanged rather than
-            // surfacing an unhandled page error.
+            // A failed solve must not escape as an unhandled page error.
+            await HandleSolveFailure(exception, requestId);
             return;
         }
 
@@ -113,6 +120,7 @@
             if (requestId != _routeRequestId) return;
 
             await ShowRoute(result);
+            _routeError = null;
         }
         finally
         {
@@ -139,6 +147,34 @@
         _directions = result.RouteResults!.Select(r => r.Directions!).ToArray();
     }
 
+    private async Task HandleSolveFailure(Exception exception, int requestId)
+    {
+        Logger.LogWarning(exception, "The route solve failed; the stops stay on the map without a route.");
+
+        await _routeLock.WaitAsync();
+        try
+        {
+            // A newer stop or a Clear landing while the failed solve was in flight owns the map state.
+            if (requestId != _routeRequestId) return;
+
+            // The stop just added stays on the layer and in the parameters, so the previous route
+            // polyline and directions no longer match the stops. Drop both and say the solve failed;
+            // the next click re-solves with the full stop list.
+            if (_routeGraphic is not null)
+            {
+                await _routeLayer!.Remove(_routeGraphic);
+                _routeGraphic = null;
+            }
+
+            _directions = [];
+            _routeError = "Unable to solve the route. Click the map again to retry, or Clear to start over.";
+        }
+        finally
+        {
+            _routeLock.Release();
+        }
+    }
+
     private async Task Clear()
     {
         // Take the same lock so a Clear cannot interleave with a stop add or a route swap, and bump the request
@@ -150,6 +186,7 @@
         {
             _routeRequestId++;
             _clearGeneration++;
+            _routeError = null;
             _directions = [];
             _routeParameters.FeatureSetStops = _routeParameters.FeatureSetStops! with {Features = []};
             _routeGraphic = null;
@@ -181,5 +218,6 @@
     
     private readonly string _routeUrl = "https://route-api.arcgis.com/arcgis/rest/services/World/Route/NAServer/Route_World";
     private DirectionsFeatureSet[] _directions = [];
+    private string? _routeError;
 
 }
