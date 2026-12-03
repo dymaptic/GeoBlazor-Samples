@@ -94,6 +94,10 @@
             await _graphicsLayer.Add(_startingGraphic2);
             _currentGraphics.Add(_startingGraphic1);
             _currentGraphics.Add(_startingGraphic2);
+
+            // The seeded line already crosses the seeded rectangle, so compute once here; waiting for the first
+            // sketch event leaves the legend showing every relationship as False on a freshly loaded page.
+            await RecalculateRelationships();
         }
     }
 
