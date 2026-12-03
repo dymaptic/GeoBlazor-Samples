@@ -10,8 +10,8 @@
 </p>
 <div class="form-group">
     <RadioGroup disabled="@(MapView is null)"
-                @bind-Value="_showPopupOption"
-                @bind:after="@(() => MapView!.ClosePopup())">
+                Value="_showPopupOption"
+                ValueChanged="@((int value) => OnPopupOptionChanged(value))">
         <RadioRow Value="1"
                   Label="Display Attributes Popup"
                   Id="display-attributes-popup" />
@@ -95,6 +95,14 @@
         "closes any open popup; clicking a feature on the map then opens the corresponding popup style. " +
         "The sample is intended to demonstrate text, chart, and tabular popup formats in a Blazor application " +
         "without writing JavaScript.";
+
+    // @bind:after on the RadioGroup never invoked its callback, so the popup stayed open over a layer that the
+    // swap had already removed. Binding Value/ValueChanged explicitly runs the close every time.
+    private async Task OnPopupOptionChanged(int value)
+    {
+        _showPopupOption = value;
+        await MapView!.ClosePopup();
+    }
 
     private MapView? MapView { get; set; }
 
