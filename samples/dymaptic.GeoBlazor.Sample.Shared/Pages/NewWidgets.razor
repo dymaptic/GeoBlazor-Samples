@@ -55,15 +55,20 @@
 }
 else
 {
-    <MapView @key="_selected" Class="map-view" Zoom="12" Longitude="-122.4194" Latitude="37.7749">
+    <MapView @key="_selected" Class="map-view" Zoom="12" Longitude="-122.4194" Latitude="37.7749"
+              OnViewLayerviewCreate="OnLayerViewCreate">
         <Map>
             <Basemap>
                 <BasemapStyle Name="BasemapStyleName.ArcgisTopographic" />
             </Basemap>
+            @if (_selected == "Directions")
+            {
+                <RouteLayer ArcGISLayerId="@RouteLayerId" />
+            }
         </Map>
         @if (_selected == "Directions")
         {
-            <DirectionsWidget Position="OverlayPosition.TopRight" />
+            <DirectionsWidget @ref="_directionsWidget" Position="OverlayPosition.TopRight" />
         }
         else
         {
@@ -95,4 +100,21 @@ else
     private string _selected = "NavigationToggle";
 
     private Task OnSelectionChanged() => InvokeAsync(StateHasChanged);
+
+    // The Directions widget resolves its route layer the moment the association is set, and a MapLayerId set in
+    // markup arrives before the RouteLayer is in the map, which leaves the panel showing "A RouteLayer is not
+    // assigned to Directions". Setting it when the route layer's view is created gives the widget a layer to find.
+    private async Task OnLayerViewCreate(LayerViewCreateEvent createEvent)
+    {
+        if (createEvent.Layer is not RouteLayer || _directionsWidget is null)
+        {
+            return;
+        }
+
+        await _directionsWidget.SetMapLayerId(RouteLayerId);
+    }
+
+    private const string RouteLayerId = "directions-route-layer";
+
+    private DirectionsWidget? _directionsWidget;
 }
