@@ -49,13 +49,13 @@ Other rules:
 
 ## Configuration
 
-After generating the application, prompt the user to update the `appsettings.Development.json` file with their ArcGIS API key and GeoBlazor Pro license key:
+After generating the application, prompt the user to update the `appsettings.Development.json` file with their ArcGIS API key and, optionally, a free GeoBlazor registration key:
 
 ```json
 {
   "ArcGISApiKey": "YOUR_ARCGIS_API_KEY",
   "GeoBlazor": {
-    "LicenseKey": "YOUR_GEOBLAZOR_PRO_LICENSE_KEY"
+    "RegistrationKey": "YOUR_GEOBLAZOR_REGISTRATION_KEY"
   }
 }
 ```

@@ -110,7 +110,7 @@
 
     private async Task SetCursor(bool wait)
     {
-        await JSRuntime.InvokeVoidAsync("setWaitCursor", wait);
+        await JSRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", wait);
     }
 
 

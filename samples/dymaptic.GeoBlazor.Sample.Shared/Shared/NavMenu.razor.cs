@@ -70,7 +70,7 @@ public partial class NavMenu
         {
             // instantiate GeoBlazor modules here so we can initialize our JS and register the views
             IJSObjectReference core = await JsModuleManager.GetCoreJsModule(JsRuntime, CancellationToken.None);
-            await JsRuntime.InvokeVoidAsync("initializeGeoBlazor", core);
+            await JsRuntime.InvokeVoidIfConnectedAsync("initializeGeoBlazor", core);
 
             string currentPage = NavigationManager
                 .ToBaseRelativePath(NavigationManager.Uri)
@@ -85,7 +85,7 @@ public partial class NavMenu
                     ExpandedGroups.Add(group);
                 }
 
-                await JsRuntime.InvokeVoidAsync("scrollToNav", currentPage);
+                await JsRuntime.InvokeVoidIfConnectedAsync("scrollToNav", currentPage);
             }
 
             StateHasChanged();
@@ -96,7 +96,6 @@ public partial class NavMenu
     {
         _searchText = searchText;
         CollapseNavMenu = false;
-        StateHasChanged();
     }
     
     protected void OnFullSearch(string searchText)
@@ -126,12 +125,12 @@ public partial class NavMenu
             return;
         }
 
-        await JsRuntime.InvokeVoidAsync("setWaitCursor", true);
+        await JsRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", true);
 
         await InvokeAsync(async () =>
         {
             NavigationManager.NavigateTo(href);
-            await JsRuntime.InvokeVoidAsync("setWaitCursor", false);
+            await JsRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", false);
             StateHasChanged();
         });
     }

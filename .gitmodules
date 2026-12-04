@@ -1,0 +1,3 @@
+[submodule "projects/dymaptic.Blazor.StateManagement"]
+	path = projects/dymaptic.Blazor.StateManagement
+	url = https://github.com/dymaptic/dy-blazor-statemanagement.git

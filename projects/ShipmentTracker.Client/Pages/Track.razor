@@ -91,7 +91,7 @@ else
                             <Graphic>
                                 <Point Latitude="@Model.Latitude" Longitude="@Model.Longitude" />
                                 <SimpleMarkerSymbol Color="@CategoryColors.AllColors[Model.Category!]" Size="16" />
-                                <PopupTemplate Title="@Model.Name">
+                                <PopupTemplate Title="@(Model.Name ?? string.Empty)">
                                     <TextContent Text="Current Location" />
                                 </PopupTemplate>
                             </Graphic>
@@ -124,9 +124,10 @@ else
         </div>
     </div>
 }
+<div class="alert-warning">@ErrorMessage</div>
 
 @code {
-    [Parameter] 
+    [Parameter]
     public string TrackingNumber { get; set; } = string.Empty;
 
     private List<TrackingEvent> _trackingEvents = [];
@@ -136,14 +137,14 @@ else
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
-        await Search(new Dictionary<string, string>()
+
+        if (Model is null)
         {
-            { "TrackingNumber", TrackingNumber }
-        });
-        
-        if (Model != null)
-        {
-            GenerateTrackingEvents();
+            await Search([new SearchRecord(nameof(Shipment.TrackingNumber), TrackingNumber, SearchOption.Equals)]);
+            if (Model is not null)
+            {
+                GenerateTrackingEvents();
+            }
         }
     }
 

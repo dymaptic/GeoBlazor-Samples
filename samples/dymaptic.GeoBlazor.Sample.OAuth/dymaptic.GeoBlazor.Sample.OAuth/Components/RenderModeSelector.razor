@@ -50,7 +50,14 @@
     private async Task SaveModeAndReload(ChangeEventArgs args)
     {
         Configuration["RenderMode"] = args.Value!.ToString();
-        await JsRuntime.InvokeVoidAsync("location.reload");
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("location.reload");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser connection is gone; there is no page left to reload.
+        }
     }
     
     private IComponentRenderMode? _configuredRenderMode;

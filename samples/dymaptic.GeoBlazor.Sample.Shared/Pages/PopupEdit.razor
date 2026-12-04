@@ -12,10 +12,6 @@
     that the Editor works with feature layers that are editable. In this case, we have a service that is set 
     to allow only attribute editing.
 </p>
-<p class="instructions" style="color: var(--geoblazor-accent);">
-    <br/>
-    For more information about licensing these advanced features, contact <a href="mailto:info@dymaptic.com">info@dymaptic.com</a>.
-</p>
 <MapView @ref="_view"
          Longitude="-106.49"
          Latitude="31.8"
@@ -97,21 +93,26 @@
 
         AttachmentsContent attachmentsElement = 
             new AttachmentsContent(displayType: AttachmentsContentDisplayType.List);
-        string level = graphic.Attributes["difficulty"]!.ToString()!;
-        string green = $"<b><span style='color:green'>{level}</span></b>.";
-        string purple = $"<b><span style='color:purple'>{level}</span></b>.";
-        string red = $"<b><span style='color:red'>{level}</span></b>.";
-        string text = level switch {
-            "easy" => $"The {{trailName}} trail has a difficulty level of {green}",
-            "medium" => $"The {{trailName}} trail has a difficulty level of {purple}",
-            "hard" => $"The {{trailName}} trail has a difficulty level of {red}",
-            _ => throw new NotImplementedException()
-            };
+        // The service allows public attribute edits, so a trail's difficulty can be empty or an unexpected value.
+        string? level = graphic.Attributes.TryGetValue("difficulty", out object? difficulty)
+            ? difficulty?.ToString()
+            : null;
+        string text = level switch
+        {
+            "easy" => $"The {{trailName}} trail has a difficulty level of {Colored(level, "green")}",
+            "medium" => $"The {{trailName}} trail has a difficulty level of {Colored(level, "purple")}",
+            "hard" => $"The {{trailName}} trail has a difficulty level of {Colored(level, "red")}",
+            null or "" => "The {trailName} trail has no difficulty level recorded.",
+            _ => $"The {{trailName}} trail has a difficulty level of <b>{level}</b>."
+        };
         TextContent textElement = new TextContent(text);
 
         return Task.FromResult<IPopupTemplateContentFunctionValue>(
             new PopupTemplateContentResolved(new List<Content> { textElement, attachmentsElement }));
     }
+
+    private static string Colored(string level, string color) =>
+        $"<b><span style='color:{color}'>{level}</span></b>.";
     
     private async Task OnPopupTriggerAction(ActionEvent triggerEvent)
     {

@@ -206,7 +206,6 @@
             // Clean up the staging graphic and reload the feature layer so it shows the new geometry.
             await _sketchLayer!.Remove(moved);
             await _featureLayer.Refresh();
-            StateHasChanged();
         }
     }
 

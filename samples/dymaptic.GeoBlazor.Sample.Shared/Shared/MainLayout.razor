@@ -100,12 +100,12 @@
     {
         if (firstRender)
         {
-            bool isDarkMode = await JsRuntime.InvokeAsync<bool>("isDarkMode");
+            bool isDarkMode = await JsRuntime.InvokeIfConnectedAsync<bool>("isDarkMode");
             Configuration["GeoBlazor:Theme"] = isDarkMode ? "Dark" : "Light";
 
             // Route WFS, WMS, and other CORS-blocked requests through the host's /proxy endpoint.
             IJSObjectReference coreModule = await AuthenticationManager.GetCoreJsModule();
-            await JsRuntime.InvokeVoidAsync("setInterceptors", coreModule);
+            await JsRuntime.InvokeVoidIfConnectedAsync("setInterceptors", coreModule);
             StateHasChanged();
         }
     }

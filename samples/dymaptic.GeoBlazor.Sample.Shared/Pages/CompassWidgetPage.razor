@@ -68,7 +68,6 @@
         {
             double? current = await _mapView.GetRotation();
             _rotation = current ?? 0;
-            StateHasChanged();
         }
     }
 }

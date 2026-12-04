@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="16" viewBox="0 0 7 6">
     <defs>
         <mask id="featureTableMask">
-            <rect width="7" height="6" fill="gold" />
+            <rect width="7" height="6" fill="white" />
             <!-- Table outer border -->
             <rect x="0.5" y="0.5" width="6" height="5" fill="none" stroke="black" stroke-width="0.2" />
             <!-- Header row separator (thicker for hierarchy) -->
@@ -17,6 +17,6 @@
 
     <!-- Apply the mask to the colored rectangle -->
     <g mask="url(#featureTableMask)">
-        <rect x="0" y="0" width="7" height="6" fill="#E76439"/>
+        <rect x="0" y="0" width="7" height="6" fill="white"/>
     </g>
 </svg>

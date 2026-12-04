@@ -6,7 +6,7 @@
 //
 // Usage: dotnet BuildAppSettings.cs [options]
 //   -k, --api-key <key>        ArcGIS API key (required)
-//   -l, --license-key <key>    GeoBlazor license key (required)
+//   -r, --registration-key <key>  GeoBlazor registration key (optional; -l, --license-key also accepted)
 //   -o, --output <path>        Output path(s) for appsettings.json (required, can specify multiple)
 //   -d, --docs-url <url>       Documentation URL (default: https://docs.geoblazor.com)
 //   -b, --bypass-key <key>     API bypass key for samples (optional)
@@ -15,13 +15,14 @@
 //   -h, --help                 Display help message
 //
 // Example:
-//   dotnet BuildAppSettings.cs -k "your-arcgis-key" -l "your-license" -o "./appsettings.json"
-//   dotnet BuildAppSettings.cs -k "key" -l "license" -o "./app1/appsettings.json" -o "./app2/appsettings.json"
+//   dotnet BuildAppSettings.cs -k "your-arcgis-key" -o "./appsettings.json"
+//   dotnet BuildAppSettings.cs -k "your-arcgis-key" -r "your-registration-key" -o "./appsettings.json"
+//   dotnet BuildAppSettings.cs -k "key" -r "registration-key" -o "./app1/appsettings.json" -o "./app2/appsettings.json"
 
 using System.Text;
 
 string? arcGISApiKey = null;
-string? licenseKey = null;
+string? registrationKey = null;
 List<string> outputPaths = [];
 string docsUrl = "https://docs.geoblazor.com";
 string byPassApiKey = "";
@@ -42,11 +43,14 @@ for (int i = 0; i < args.Length; i++)
                 arcGISApiKey = args[++i];
             }
             break;
+        case "-r":
+        case "--registration-key":
+        // The V4 option names, still accepted so existing callers keep working
         case "-l":
         case "--license-key":
             if (i + 1 < args.Length)
             {
-                licenseKey = args[++i];
+                registrationKey = args[++i];
             }
             break;
         case "-o":
@@ -97,7 +101,7 @@ if (help)
     Console.WriteLine();
     Console.WriteLine("Options:");
     Console.WriteLine("  -k, --api-key <key>        ArcGIS API key (required)");
-    Console.WriteLine("  -l, --license-key <key>    GeoBlazor license key (required)");
+    Console.WriteLine("  -r, --registration-key <key>  GeoBlazor registration key (optional; -l, --license-key also accepted)");
     Console.WriteLine("  -o, --output <path>        Output path(s) for appsettings.json (required, can specify multiple)");
     Console.WriteLine("  -d, --docs-url <url>       Documentation URL (default: https://docs.geoblazor.com)");
     Console.WriteLine("  -b, --bypass-key <key>     API bypass key for samples (optional)");
@@ -106,8 +110,9 @@ if (help)
     Console.WriteLine("  -h, --help                 Display this help message");
     Console.WriteLine();
     Console.WriteLine("Examples:");
-    Console.WriteLine("  dotnet BuildAppSettings.cs -k \"your-arcgis-key\" -l \"your-license\" -o \"./appsettings.json\"");
-    Console.WriteLine("  dotnet BuildAppSettings.cs -k \"key\" -l \"license\" -o \"./app1/appsettings.json\" -o \"./app2/appsettings.json\"");
+    Console.WriteLine("  dotnet BuildAppSettings.cs -k \"your-arcgis-key\" -o \"./appsettings.json\"");
+    Console.WriteLine("  dotnet BuildAppSettings.cs -k \"your-arcgis-key\" -r \"your-registration-key\" -o \"./appsettings.json\"");
+    Console.WriteLine("  dotnet BuildAppSettings.cs -k \"key\" -r \"registration-key\" -o \"./app1/appsettings.json\" -o \"./app2/appsettings.json\"");
     return 0;
 }
 
@@ -115,12 +120,6 @@ if (help)
 if (string.IsNullOrWhiteSpace(arcGISApiKey))
 {
     Console.Error.WriteLine("Error: ArcGIS API key is required. Use -k or --api-key to specify.");
-    return 1;
-}
-
-if (string.IsNullOrWhiteSpace(licenseKey))
-{
-    Console.Error.WriteLine("Error: GeoBlazor license key is required. Use -l or --license-key to specify.");
     return 1;
 }
 
@@ -134,14 +133,22 @@ if (outputPaths.Count == 0)
 var sb = new StringBuilder();
 sb.AppendLine("{");
 sb.AppendLine($"  \"ArcGISApiKey\": \"{EscapeJsonString(arcGISApiKey)}\",");
-sb.AppendLine("  \"GeoBlazor\": {");
-sb.AppendLine($"    \"LicenseKey\": \"{EscapeJsonString(licenseKey)}\"");
+// The GeoBlazor section holds only what was supplied: the registration key is optional in GeoBlazor V5.
+List<string> geoBlazorSettings = [];
+if (!string.IsNullOrWhiteSpace(registrationKey))
+{
+    geoBlazorSettings.Add($"    \"RegistrationKey\": \"{EscapeJsonString(registrationKey)}\"");
+}
 if (darkTheme)
 {
-    sb.AppendLine(",");
-    sb.AppendLine("    \"Theme\": \"Dark\"");
+    geoBlazorSettings.Add("    \"Theme\": \"Dark\"");
 }
-sb.AppendLine("  },");
+if (geoBlazorSettings.Count > 0)
+{
+    sb.AppendLine("  \"GeoBlazor\": {");
+    sb.AppendLine(string.Join("," + Environment.NewLine, geoBlazorSettings));
+    sb.AppendLine("  },");
+}
 sb.AppendLine($"  \"DocsUrl\": \"{EscapeJsonString(docsUrl)}\",");
 sb.Append($"  \"ByPassApiKey\": \"{EscapeJsonString(byPassApiKey)}\"");
 

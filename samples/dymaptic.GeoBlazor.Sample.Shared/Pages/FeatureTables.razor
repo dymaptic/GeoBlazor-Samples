@@ -12,10 +12,6 @@
     "Related to: {prefix}" based on the relationship name, and when a related table is
     expanded a reactive waiter installs a matching zoom-to-feature action column on it.
 </p>
-<p class="instructions" style="color: var(--geoblazor-accent);">
-    <br/>
-    For more information about licensing these advanced features, contact <a href="mailto:info@dymaptic.com">info@dymaptic.com</a>.
-</p>
 
 <MapView @ref="_mapView"
          Class="map-view"
@@ -85,7 +81,6 @@
             _tableLayers = webMapLayers?.OfType<FeatureLayer>().ToList() ?? [featureLayer];
 
             _regionLayer = featureLayer;
-            StateHasChanged();
         }
     }
 

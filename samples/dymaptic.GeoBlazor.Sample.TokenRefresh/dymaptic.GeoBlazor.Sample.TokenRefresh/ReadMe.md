@@ -21,7 +21,7 @@ Configure your ArcGIS authentication settings in `appsettings.Development.json` 
 - **ArcGISClientSecret**: Your application's Client Secret.
 - **ArcGISAppTokenCacheFile**: Path to a file for caching tokens (e.g., `App_Data/arcgis_token_cache.json`).
 - **ArcGISTokenExpirationMinutes**: Token expiration time in minutes (e.g., `60`).
-- **GeoBlazor:LicenseKey** (optional): Your GeoBlazor license key.
+- **GeoBlazor:RegistrationKey** (optional): a free GeoBlazor registration key. The older name `GeoBlazor:LicenseKey` also works.
 
 Example configuration:
 ```json
@@ -34,7 +34,7 @@ Example configuration:
   "ArcGISAppId": "YOUR_CLIENT_ID",
   "ArcGISClientSecret": "YOUR_CLIENT_SECRET",
   "GeoBlazor": {
-    "LicenseKey": "YOUR_GEO_BLAZOR_LICENSE_KEY"
+    "RegistrationKey": "YOUR_GEOBLAZOR_REGISTRATION_KEY"
   }
 }
 ```

@@ -28,7 +28,7 @@
 
             // Buffer the point by 1000km
             // Note that b/c we use WGS84, we need to use the GeodesicBuffer method. The plain `Buffer` method should be used with planar coordinate systems
-            Polygon buffer = await GeometryEngine.GeodesicBuffer(point, 1000, GeometryEngineLinearUnit.Kilometers);
+            Polygon? buffer = await GeometryEngine.GeodesicBuffer(point, 1000, GeometryEngineLinearUnit.Kilometers);
 
             // Create a Red dot symbol
             SimpleMarkerSymbol pointSymbol = new SimpleMarkerSymbol(new Outline(new MapColor("#E24E42"), 0), new MapColor("#E24E42"), 10, SimpleMarkerSymbolStyle.Circle);
