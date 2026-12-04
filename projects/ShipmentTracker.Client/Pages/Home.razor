@@ -127,16 +127,16 @@
                     <GraphicsLayer @ref="_graphicsLayer">
                         <Graphic @ref="_shipmentGraphic" Attributes="BuildAttributes(shipment)">
                             <Point Latitude="@shipment.Latitude" Longitude="@shipment.Longitude"/>
-                            <SimpleMarkerSymbol Color="CategoryColors.AllColors[shipment.Category]"/>
-                            <PopupTemplate Title="@shipment.Name">
-                                <FieldsContent>
-                                    <FieldInfo FieldName="@nameof(Shipment.Category)"/>
-                                    <FieldInfo FieldName="@nameof(Shipment.SubCategory)"/>
-                                    <FieldInfo FieldName="@nameof(Shipment.Latitude)"/>
-                                    <FieldInfo FieldName="@nameof(Shipment.Longitude)"/>
-                                    <FieldInfo FieldName="@nameof(Shipment.Quantity)"/>
-                                    <FieldInfo FieldName="@nameof(Shipment.Weight)"/>
-                                </FieldsContent>
+                            <SimpleMarkerSymbol Color="CategoryColors.AllColors[shipment.Category!]"/>
+                            <PopupTemplate Title="@(shipment.Name ?? string.Empty)">
+                                <FieldsContent FieldInfos="@([
+                                                   new FieldInfo(nameof(Shipment.Category)),
+                                                   new FieldInfo(nameof(Shipment.SubCategory)),
+                                                   new FieldInfo(nameof(Shipment.Latitude)),
+                                                   new FieldInfo(nameof(Shipment.Longitude)),
+                                                   new FieldInfo(nameof(Shipment.Quantity)),
+                                                   new FieldInfo(nameof(Shipment.Weight))
+                                               ])" />
                             </PopupTemplate>
                         </Graphic>
                         <Graphic @ref="_warehouseGraphic">
@@ -176,7 +176,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (Authenticated && Model is not null)
+        if (Authenticated && Model is not null && _startDates is null)
         {
             _startDates ??= Model!.ToDictionary(s => s.ItemId, s =>
                 _today.AddDays(-_random.Next(3, 20)));

@@ -5,6 +5,8 @@
 <PageTitle>Settings</PageTitle>
 <h1>Settings</h1>
 
+@if (Model is not null)
+{
 <div class="content">
     <RadzenTabs>
         <Tabs>
@@ -59,6 +61,12 @@
         <RadzenButton Text="Cancel" Icon="cancel" ButtonStyle="ButtonStyle.Light" Class="ms-2" />
     </div>
 </div>
+}
+else
+{
+    <p>Loading...</p>
+}
+<div class="alert-warning">@ErrorMessage</div>
 
 @code {
     private async Task SaveSettings()

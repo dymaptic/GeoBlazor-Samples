@@ -1,6 +1,6 @@
 @inherits StateComponentBase<PickupRequestModel>
 @page "/pickup"
-@rendermode InteractiveServer
+@rendermode InteractiveWebAssembly
 
 <PageTitle>Request Pickup</PageTitle>
 <h1>Request Package Pickup</h1>
@@ -126,14 +126,25 @@
         </EditForm>
     }
 </div>
-
+<div class="alert-warning">@ErrorMessage</div>
 
 @code {
 
-    protected override void OnInitialized()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        base.OnInitialized();
-        Model = new PickupRequestModel();
+        await base.OnAfterRenderAsync(firstRender);
+
+        // reload from cache
+        if (Model is null && StateManager.IsInitialized)
+        {
+            Model = await StateManager.GetMostRecent(UserId!);
+
+            if (Model is null)
+            {
+                await New();
+            }
+            StateHasChanged();
+        }
     }
 
     private bool _isSubmitted;

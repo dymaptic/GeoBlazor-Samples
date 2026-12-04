@@ -46,7 +46,7 @@ public partial class CustomPopupContents
     {
         if (firstRender)
         {
-            bool isDarkMode = await JsRuntime.InvokeAsync<bool>("isDarkMode");
+            bool isDarkMode = await JsRuntime.InvokeIfConnectedAsync<bool>("isDarkMode");
 
             if (isDarkMode)
             {
@@ -86,17 +86,17 @@ public partial class CustomPopupContents
                 switch (attributes["LEVEL_"])
                 {
                     case "Elementary":
-                        _stats.ElementaryCount = attributes["level_count"] as int? ?? 0;
+                        _stats.ElementaryCount = (int)(attributes["level_count"] as double? ?? 0);
                         _stats.ElementaryAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
 
                         break;
                     case "Secondary":
-                        _stats.SecondaryCount = attributes["level_count"] as int? ?? 0;
+                        _stats.SecondaryCount = (int)(attributes["level_count"] as double? ?? 0);
                         _stats.SecondaryAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
 
                         break;
                     case "Combined elementary and secondary":
-                        _stats.TotalCount = attributes["level_count"] as int? ?? 0;
+                        _stats.TotalCount = (int)(attributes["level_count"] as double? ?? 0);
                         _stats.TotalAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
 
                         break;

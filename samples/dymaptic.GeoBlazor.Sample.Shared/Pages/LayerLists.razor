@@ -65,7 +65,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         int? oldWidth = _windowWidth;
-        _windowWidth = await JsRuntime.InvokeAsync<int>("window.getWidth");
+        _windowWidth = await JsRuntime.InvokeIfConnectedAsync<int>("window.getWidth");
         if (oldWidth != _windowWidth)
         {
             StateHasChanged();

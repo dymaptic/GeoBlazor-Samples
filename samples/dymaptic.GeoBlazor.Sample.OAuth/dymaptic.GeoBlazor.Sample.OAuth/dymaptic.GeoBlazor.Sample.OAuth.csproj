@@ -2,7 +2,7 @@
 
   <PropertyGroup>
       <TargetFramework>net11.0</TargetFramework>
-    <UserSecretsId>aspnet-dymaptic.GeoBlazor.Sample.OAuth-881b5a42-0b71-4c8c-9901-8d12693bd109</UserSecretsId>
+    <UserSecretsId>8fd6e776-4434-4649-b202-09b0c3b479f5</UserSecretsId>
   </PropertyGroup>
 
 

@@ -214,12 +214,12 @@
 
     private async Task<string> GetTopCount()
     {
-        return await JsRuntime.InvokeAsync<string>("getCalciteSelectValue", _topCountSelect);
+        return await JsRuntime.InvokeIfConnectedAsync<string>("getCalciteSelectValue", _topCountSelect) ?? string.Empty;
     }
 
     private async Task<string> GetTimeRange()
     {
-        return await JsRuntime.InvokeAsync<string>("getCalciteSelectValue", _timeRangeSelect);
+        return await JsRuntime.InvokeIfConnectedAsync<string>("getCalciteSelectValue", _timeRangeSelect) ?? string.Empty;
     }
 
     private MapView? _mapView;

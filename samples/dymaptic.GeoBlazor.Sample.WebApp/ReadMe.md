@@ -9,7 +9,7 @@ There are two projects related to the BWA
 The `Client` app is referenced by the core `WebApp`, and is used to render WebAssembly components.
 We have added a `RenderModeSelector` to the sample, which allows you to test the different rendering modes.
 
-To run the samples, you need to add an ArcGIS API key and a GeoBlazor Registration key to the `appsettings.json` file in
+To run the samples, you need to add an ArcGIS API key, and optionally a free GeoBlazor registration key, to the `appsettings.json` file in
 both projects. You can optionally use `User Secrets` in this project, but it does not work in the `Client` project. The
 client appsettings must be in the `wwwroot` directory.
 
@@ -17,7 +17,7 @@ client appsettings must be in the `wwwroot` directory.
 {
   "ArcGisAPIKey": "YOUR_ARCGIS_API_KEY",
   "GeoBlazor" : {
-    "LicenseKey": "YOUR_GEOBLAZOR_LICENSE_KEY"
+    "RegistrationKey": "YOUR_GEOBLAZOR_REGISTRATION_KEY"
   }
 }
 ```

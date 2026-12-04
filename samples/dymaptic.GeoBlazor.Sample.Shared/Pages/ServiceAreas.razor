@@ -45,7 +45,7 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
-        await JSRuntime.InvokeVoidAsync("setWaitCursor", true);
+        await JSRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", true);
         await InvokeAsync(async() => 
         {
             await _areaGraphic.SetGeometry(clickEvent.MapPoint);
@@ -74,7 +74,7 @@
                 await _mapView.AddGraphics(graphics);
             }
             
-            await JSRuntime.InvokeVoidAsync("setWaitCursor", false);
+            await JSRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", false);
         });
     }
 

@@ -81,7 +81,6 @@
         }
 
         _loading = true;
-        StateHasChanged();
         await Task.Yield();
 
         try
@@ -99,7 +98,6 @@
         finally
         {
             _loading = false;
-            StateHasChanged();
         }
     }
     

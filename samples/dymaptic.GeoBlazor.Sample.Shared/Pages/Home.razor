@@ -86,7 +86,7 @@
     {
         if (firstRender)
         {
-            _jsLoaded = bool.TryParse(await JsRuntime.InvokeAsync<string?>("localStorage.getItem", "geoBlazorLoaded"), out bool isLoaded) && isLoaded;
+            _jsLoaded = bool.TryParse(await JsRuntime.InvokeIfConnectedAsync<string?>("localStorage.getItem", "geoBlazorLoaded"), out bool isLoaded) && isLoaded;
         }
     }
 
@@ -109,4 +109,4 @@
 
     private MapView? _mapView;
     private bool? _jsLoaded;
-}
+}t

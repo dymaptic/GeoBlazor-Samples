@@ -38,7 +38,7 @@
             }, SpatialReference.Wgs84);
 
             // Densify the line to make a nice arc
-            Geometry arc = await GeometryEngine.GeodesicDensify(line, 100, GeometryEngineLinearUnit.Kilometers);
+            Geometry? arc = await GeometryEngine.GeodesicDensify(line, 100, GeometryEngineLinearUnit.Kilometers);
 
             // Create an orange dot symbol
             SimpleMarkerSymbol pointSymbol = new SimpleMarkerSymbol(new Outline(new MapColor("#E24E42"), 0), new MapColor("#E24E42"), 10, SimpleMarkerSymbolStyle.Circle);

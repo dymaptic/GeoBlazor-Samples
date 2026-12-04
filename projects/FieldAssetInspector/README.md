@@ -56,7 +56,7 @@ Via Uno Platform + MAUI Embedding:
 - .NET 10.0 SDK
 - Uno Platform SDK (`Uno.Sdk 6.5.31` — defined in `global.json`)
 - An **ArcGIS API key** ([get one free](https://developers.arcgis.com/sign-up/))
-- A **GeoBlazor license key** ([dymaptic.com](https://www.dymaptic.com))
+- Optionally, a free **GeoBlazor registration key** ([geoblazor.com/keys](https://geoblazor.com/keys)); GeoBlazor works without one
 
 > **Target framework.** This is the one sample still on `net10.0` while the rest of the repository targets `net11.0`. The pinned `Uno.Sdk` decides which target frameworks are legal, and no Uno Platform release before `Uno.Sdk 7.0` accepts a `net11.0` target. Uno 7 also renames the `MauiEmbedding` feature to `MauiNativeEmbedding` and changes which embedding packages it selects, so the move needs that migration worked through on a machine with the MAUI and Uno workloads before the target frameworks can be raised.
 

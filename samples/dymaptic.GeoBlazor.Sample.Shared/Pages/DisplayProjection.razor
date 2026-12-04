@@ -119,10 +119,17 @@
     // This is an example of how to extend GeoBlazor with your own custom JavaScript.
     // In this case, this was chosen over handling the event in C# because in some scenarios (e.g., Blazor Server),
     // the latency of the call is noticeable for a real-time event like pointer-move.
-        IJSObjectReference module = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
-            "./_content/dymaptic.GeoBlazor.Sample.Shared/js/extensions.js");
-        await module.InvokeVoidAsync("drawWithGeodesicBufferOnPointer", View!.CoreJsModule, PointSym, PolySym, 1000,
-            GeometryEngineLinearUnit.Kilometers, View.Id);
+        try
+        {
+            IJSObjectReference module = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+                "./_content/dymaptic.GeoBlazor.Sample.Shared/js/extensions.js");
+            await module.InvokeVoidAsync("drawWithGeodesicBufferOnPointer", View!.CoreJsModule, PointSym, PolySym, 1000,
+                GeometryEngineLinearUnit.Kilometers, View.Id);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser connection is gone; nothing to draw on.
+        }
     }
 
     private async Task DisplayCoordinates(Point? center)
