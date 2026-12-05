@@ -134,6 +134,8 @@ public class CustomPopupContentsTests
         return new Polygon([ring]);
     }
 
+    // The parameters are object on purpose: a double parameter would turn the integer literals in the tests into
+    // doubles, and IntegerAndFloatingPointCountsBothRead would stop exercising the integer path.
     private static Graphic Row(string level, object count, object average)
     {
         return new Graphic(attributes: new AttributesDictionary(new Dictionary<string, object?>
