@@ -1,0 +1,11 @@
+<Project Sdk="MSTest.Sdk/4.0.2">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <NoWarn>$(NoWarn);GeoBlazor_Untested</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\dymaptic.GeoBlazor.Sample.Shared\dymaptic.GeoBlazor.Sample.Shared.csproj" />
+    </ItemGroup>
+</Project>

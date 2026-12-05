@@ -2,6 +2,7 @@
   <Folder Name="/samples/">
     <Project Path="samples/dymaptic.GeoBlazor.Sample.Maui/dymaptic.GeoBlazor.Sample.Maui.csproj" />
     <Project Path="samples/dymaptic.GeoBlazor.Sample.Shared/dymaptic.GeoBlazor.Sample.Shared.csproj" />
+    <Project Path="samples/dymaptic.GeoBlazor.Sample.Shared.Tests/dymaptic.GeoBlazor.Sample.Shared.Tests.csproj" />
     <Project Path="samples/dymaptic.GeoBlazor.Sample.Wasm/dymaptic.GeoBlazor.Sample.Wasm.csproj" />
   </Folder>
   <Folder Name="/samples/dymaptic.GeoBlazor.Sample.OAuth/">

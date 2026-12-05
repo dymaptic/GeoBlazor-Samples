@@ -55,8 +55,16 @@ public partial class CustomPopupContents
         }
     }
 
-    private async Task<dymaptic.GeoBlazor.Interfaces.IPopupTemplateContentCreatorFunctionValue> GenerateContent(PopupTemplateCreatorEvent? creatorEvent)
+    internal async Task<dymaptic.GeoBlazor.Interfaces.IPopupTemplateContentCreatorFunctionValue> GenerateContent(PopupTemplateCreatorEvent? creatorEvent)
     {
+        // ArcGIS only hands the callback the state's outline when the popup template asks for it with
+        // ReturnGeometry. Without a polygon the query below would have no area to restrict it, and would answer with
+        // the national total, which looks plausible and is wrong for the selected state.
+        if (creatorEvent?.Graphic?.Geometry is not Polygon statePolygon)
+        {
+            return (PopupTemplateContentCreated)"School statistics are unavailable because the selected state's outline was not provided.";
+        }
+
         // fresh per popup: a state with no schools in a category must not show the previous state's value
         SchoolStatistics stats = new();
 
@@ -68,12 +76,12 @@ public partial class CustomPopupContents
             StatisticDefinition enrollmentAvg = new("ENROLLMENT", "enroll_avg",
                 StatisticDefinitionStatisticType.Avg);
 
-            Query queryObject = new(Geometry: creatorEvent?.Graphic?.Geometry,
+            Query queryObject = new(Geometry: statePolygon,
                 GroupByFieldsForStatistics: ["LEVEL_"],
                 OutFields: ["*"], SpatialRelationship: RestSpatialRelationship.Intersects,
                 OutStatistics: [levelCount, enrollmentAvg]);
 
-            FeatureSet? result = await QueryService.ExecuteQueryJSON(_queryUrl, queryObject);
+            FeatureSet? result = await ExecuteSchoolQuery(queryObject);
 
             if (result?.Features is null)
             {
@@ -89,18 +97,18 @@ public partial class CustomPopupContents
                 switch (attributes["LEVEL_"])
                 {
                     case "Elementary":
-                        stats.ElementaryCount = (int)(attributes["level_count"] as double? ?? 0);
-                        stats.ElementaryAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
+                        stats.ElementaryCount = (int)ToDouble(attributes["level_count"]);
+                        stats.ElementaryAverageEnrollment = ToDouble(attributes["enroll_avg"]);
 
                         break;
                     case "Secondary":
-                        stats.SecondaryCount = (int)(attributes["level_count"] as double? ?? 0);
-                        stats.SecondaryAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
+                        stats.SecondaryCount = (int)ToDouble(attributes["level_count"]);
+                        stats.SecondaryAverageEnrollment = ToDouble(attributes["enroll_avg"]);
 
                         break;
                     case "Combined elementary and secondary":
-                        stats.TotalCount = (int)(attributes["level_count"] as double? ?? 0);
-                        stats.TotalAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
+                        stats.TotalCount = (int)ToDouble(attributes["level_count"]);
+                        stats.TotalAverageEnrollment = ToDouble(attributes["enroll_avg"]);
 
                         break;
                 }
@@ -122,6 +130,24 @@ public partial class CustomPopupContents
                 }</b> were classified as both elementary and secondary, with an average enrollment of 
                 <b>{stats.TotalAvgFormatted} </b>students.</li></ul>
                 """;
+    }
+
+    /// <summary>
+    ///     Runs the statistics query against the private-schools service. A seam for the page's tests, which count
+    ///     the requests a popup makes without reaching the service.
+    /// </summary>
+    internal virtual Task<FeatureSet?> ExecuteSchoolQuery(Query query)
+    {
+        return QueryService.ExecuteQueryJSON(_queryUrl, query);
+    }
+
+    // The service's JSON can reach the attributes as an integer or a floating-point number depending on the value, so a
+    // cast to double would silently read an integer count as zero.
+    private static double ToDouble(object? value)
+    {
+        return value is IConvertible convertible
+            ? convertible.ToDouble(System.Globalization.CultureInfo.InvariantCulture)
+            : 0;
     }
 
     private async Task OnSelectResult(SearchSelectResultEvent searchSelectResultEvent)
