@@ -27,6 +27,7 @@
                       @ref="_schoolsLayer"
                       PopupEnabled="true">
             <PopupTemplate OutFields="@( ["*"])"
+                           ReturnGeometry="true"
                            Title="@("State: {state_name}")">
                 <CustomContent Creator="@($"<img src='{_logoUrl}' width='150' alt='GeoBlazor Logo' />")" />
                 <CustomContent>
