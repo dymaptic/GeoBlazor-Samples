@@ -134,7 +134,7 @@ public class CustomPopupContentsTests
         return new Polygon([ring]);
     }
 
-    private static Graphic Row(string level, double count, double average)
+    private static Graphic Row(string level, object count, object average)
     {
         return new Graphic(attributes: new AttributesDictionary(new Dictionary<string, object?>
         {
