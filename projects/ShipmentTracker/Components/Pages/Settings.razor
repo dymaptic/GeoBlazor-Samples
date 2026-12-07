@@ -165,10 +165,16 @@ else if (_error is null)
             CompanySettings? stored = await db.Set<CompanySettings>()
                 .SingleOrDefaultAsync(settings => settings.Id == model.Id && settings.CreatorId == model.CreatorId);
 
-            // The user signed in or out during the lookup: the row belongs to a load this save no longer owns.
+            // The signed-in user's state changed during the lookup, so this save no longer owns the form: reload
+            // replaced or cleared it. Speak up only while a form is still on the page, because a sign-out publishes
+            // its own message and a reload still in flight will publish one of the two.
             if (!ReferenceEquals(_settings, model))
             {
-                _error = "Your changes were not saved because the signed-in user changed. Check the form and save again.";
+                if (_settings is not null)
+                {
+                    _error = "Your changes were not saved because your settings were reloaded. Re-enter them and save again.";
+                }
+
                 return;
             }
 
