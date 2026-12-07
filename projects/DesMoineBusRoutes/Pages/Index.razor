@@ -86,11 +86,11 @@
         };
         ViewHitTestResult? result = await _mapView!.HitTest(clickEvent, options);
         Graphic? feature = result?.Results.OfType<GraphicHit>().FirstOrDefault()?.Graphic;
-        if (feature is not null)
+        if (feature is not null && feature.Attributes.TryGetValue("OBJECTID", out object? value) && value is not null)
         {
             Query? query = await _routesLayerView!.CreateQuery();
             if (query is null) return;
-            query.ObjectIds = [ (ObjectId)feature.Attributes["OBJECTID"]! ];
+            query.ObjectIds = [new ObjectId(Convert.ToString(value, CultureInfo.InvariantCulture)!)];
             query.OutFields = [ "*" ];
             feature = (await _routesLayerView.QueryFeatures(query))!.Features!.First();
             

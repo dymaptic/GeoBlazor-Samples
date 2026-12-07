@@ -12,7 +12,6 @@ builder.Services.AddGeoBlazor(builder.Configuration);
 builder.Services.AddClientStateManagement([
     typeof(Shipment),
     typeof(PickupRequestModel),
-    typeof(MonthlyStat),
-    typeof(CompanySettings)
+    typeof(MonthlyStat)
 ], 1);
 await builder.Build().RunAsync();

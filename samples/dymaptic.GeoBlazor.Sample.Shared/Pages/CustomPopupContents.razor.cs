@@ -38,7 +38,7 @@ public partial class CustomPopupContents
 
     [Inject]
     public required QueryService QueryService { get; set; }
-    
+
     [Inject]
     public required IJSRuntime JsRuntime { get; set; }
 
@@ -118,7 +118,7 @@ public partial class CustomPopupContents
         {
             Console.WriteLine(e);
         }
-        
+
         return (PopupTemplateContentCreated)$"""
                 There is a total of <b>{stats.ElementaryCount + stats.SecondaryCount + stats.TotalCount}</b> 
                 private schools that reside within the state. Out of this total amount of private schools: 
@@ -126,8 +126,7 @@ public partial class CustomPopupContents
                 <b>{stats.ElementaryAvgFormatted}</b> students.</li>
                 <li><b>{stats.SecondaryCount}</b> were classified as secondary, with an average enrollment of 
                 <b>{stats.SecondaryAvgFormatted}</b> students.</li>
-                <li><b>{stats.TotalCount
-                }</b> were classified as both elementary and secondary, with an average enrollment of 
+                <li><b>{stats.TotalCount}</b> were classified as both elementary and secondary, with an average enrollment of
                 <b>{stats.TotalAvgFormatted} </b>students.</li></ul>
                 """;
     }

@@ -4,9 +4,8 @@ namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 
 /// <summary>
 ///     JS interop calls for the samples' own page helpers (dark mode, window width, wait cursor, and so on).
-///     If the browser connection is already gone, for example because the user navigated away or closed the
-///     tab while a call was in flight, there is nothing left to update, so the call is skipped instead of
-///     throwing. Any other JavaScript error still throws.
+///     Handles <see cref="JSDisconnectedException"/> when Blazor reports that the circuit has disconnected.
+///     Other interop errors propagate to the caller.
 /// </summary>
 public static class JsRuntimeExtensions
 {
@@ -24,7 +23,7 @@ public static class JsRuntimeExtensions
     }
 
     /// <returns>
-    ///     The JavaScript result, or <c>default</c> when the browser connection is already gone.
+    ///     The JavaScript result, or <c>default</c> when Blazor throws <see cref="JSDisconnectedException"/>.
     /// </returns>
     public static async ValueTask<TValue?> InvokeIfConnectedAsync<TValue>(this IJSRuntime jsRuntime,
         string identifier, params object?[]? args)

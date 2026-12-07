@@ -5,4 +5,6 @@
 Demo application to show how to visualize shipment
 tracking information in GeoBlazor.
 
+From the GeoBlazor-Samples repository root, run `git submodule update --init --recursive` before building ShipmentTracker. Its server and client projects reference the StateManagement library under `projects/dymaptic.Blazor.StateManagement`.
+
 Sample data source: https://cobbl.io/

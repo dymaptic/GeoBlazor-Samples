@@ -189,33 +189,6 @@ background: var(--background-grey-3);
         padding: 0.125rem 1.875rem;
     }
 
-    #signin__link {
-        padding: 0.125rem 1.875rem;
-    }
-
-
-    .btn.btn-signin {
-        background-color: unset;
-        background: linear-gradient(var(--background-grey-1), var(--background-grey-1)) padding-box,
-            var(--geoblazor-gradient-horizontal-reverse) border-box;
-        border: 0.125rem solid transparent;
-        padding: 0.75rem 3.75rem;
-        margin: 0.5rem;
-        color: var(--text);
-    }
-
-    .btn.btn-signin:hover,
-    .btn.btn-signin:active,
-    .btn.btn-signin:focus,
-    .btn.btn-signin:focus-visible,
-        :not(.btn-check) + .btn.btn-signin:active, /* Bootstrap override */
-    .btn.btn-signin:first-child:active {
-        background: linear-gradient(var(--geoblazor-gradient-dark-hover),
-        var(--geoblazor-gradient-dark-hover)) padding-box,
-        var(--geoblazor-gradient-horizontal-hover-reverse) border-box;
-        color: var(--text-emphasis);
-    }
-
     .btn.btn-contact {
         background: linear-gradient(var(--background-grey-1), var(--background-grey-1)) padding-box,
         var(--torchy-gradient-horizontal) border-box;
@@ -246,10 +219,6 @@ background: var(--background-grey-3);
         }
         
         .navbar__container {
-            .btn.btn-signin {
-                color: var(--geoblazor-accent);
-            }
-
             .btn.btn-contact {
                 color: var(--geoblazor-primary);
             }
@@ -418,17 +387,17 @@ background: var(--background-grey-3);
                 display: none;
             }
 
-            .navbar__menu-item:hover, #contact__link.btn.btn-contact:hover, #signin__link.btn.btn-signin:hover {
+            .navbar__menu-item:hover, #contact__link.btn.btn-contact:hover {
                 background: var(--geoblazor-primary);
                 color: var(--text-emphasis);
             }
 
-            #contact__link.selected, #signin__link.selected {
+            #contact__link.selected {
                 background: var(--background-grey-3);
             }
             
 
-            #contact__link.btn.btn-contact, #signin__link.btn.btn-signin {
+            #contact__link.btn.btn-contact {
                 width: 100%;
                 margin: 0;
                 text-align: center;
@@ -461,7 +430,7 @@ background: var(--background-grey-3);
             }
 
             .navbar__container {
-                .navbar__menu-item, #contact__link.btn.btn-contact, #signin__link.btn.btn-signin {
+                .navbar__menu-item, #contact__link.btn.btn-contact {
                     background: var(--background-grey-2);
                 }
             }
