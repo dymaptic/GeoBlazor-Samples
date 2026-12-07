@@ -26,7 +26,7 @@ public partial class CustomPopupContents
 
     public override string Description =>
         "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates custom PopupTemplate content " +
-        "elements from the ArcGIS Maps SDK for JavaScript exposed through GeoBlazor's CustomPopupContent, PopupWidget, " +
+        "elements from the ArcGIS Maps SDK for JavaScript exposed through GeoBlazor's CustomContent, PopupWidget, " +
         "and SearchWidget Razor components. The page shows a 2D topographic map of the contiguous United States " +
         "displaying a FeatureLayer of public and private schools by state. Clicking a state opens a docked popup " +
         "(pinned to the right edge) containing three custom content blocks: a GeoBlazor logo image at the top, an " +
