@@ -166,7 +166,11 @@ else if (_error is null)
                 .SingleOrDefaultAsync(settings => settings.Id == model.Id && settings.CreatorId == model.CreatorId);
 
             // The user signed in or out during the lookup: the row belongs to a load this save no longer owns.
-            if (!ReferenceEquals(_settings, model)) return;
+            if (!ReferenceEquals(_settings, model))
+            {
+                _error = "Your changes were not saved because the signed-in user changed. Check the form and save again.";
+                return;
+            }
 
             DateTime now = DateTime.UtcNow;
             CompanySettings updated = model with { LastSavedUtc = now, LastUpdatedUtc = now };
