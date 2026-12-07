@@ -90,6 +90,9 @@ else if (_error is null)
     public void Dispose()
     {
         Authentication.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+
+        // A load still in flight must not publish into a disposed circuit.
+        _loadGeneration++;
     }
 
     private void OnAuthenticationStateChanged(Task<AuthenticationState> authenticationState)
@@ -105,11 +108,17 @@ else if (_error is null)
 
     private async Task LoadSettings()
     {
+        // Auth changes can start a second load while the first is still awaiting its query, so each load takes a
+        // generation number and publishes only while it is still the current one.
+        int generation = ++_loadGeneration;
+
         // A reload follows a sign-in or sign-out, so anything the previous user loaded is discarded first.
         _settings = null;
         _error = null;
 
         ClaimsPrincipal user = (await Authentication.GetAuthenticationStateAsync()).User;
+        if (generation != _loadGeneration) return;
+
         if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out Guid ownerId))
         {
             _error = "Sign in to manage your settings.";
@@ -120,23 +129,31 @@ else if (_error is null)
         {
             await using AsyncServiceScope scope = ScopeFactory.CreateAsyncScope();
             ShipmentDbContext db = scope.ServiceProvider.GetRequiredService<ShipmentDbContext>();
-            _settings = await db.Set<CompanySettings>().AsNoTracking()
+            CompanySettings? loaded = await db.Set<CompanySettings>().AsNoTracking()
                 .Where(settings => settings.CreatorId == ownerId)
                 .OrderByDescending(settings => settings.LastSavedUtc ?? settings.CreatedUtc)
                 .ThenBy(settings => settings.Id)
-                .FirstOrDefaultAsync()
-                ?? new CompanySettings { Id = ownerId, CreatorId = ownerId, DefaultZoom = 1 };
+                .FirstOrDefaultAsync();
+
+            if (generation != _loadGeneration) return;
+
+            _settings = loaded ?? new CompanySettings { Id = ownerId, CreatorId = ownerId, DefaultZoom = 1 };
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load shipment settings");
+
+            if (generation != _loadGeneration) return;
+
             _error = "Could not load your settings. Reload the page to try again.";
         }
     }
 
     private async Task SaveSettings()
     {
-        if (_settings is null || _saving) return;
+        // Snapshot the model: an auth-change reload can replace or clear _settings while this save awaits.
+        CompanySettings? model = _settings;
+        if (model is null || _saving) return;
 
         _saving = true;
         _error = null;
@@ -146,9 +163,13 @@ else if (_error is null)
             await using AsyncServiceScope scope = ScopeFactory.CreateAsyncScope();
             ShipmentDbContext db = scope.ServiceProvider.GetRequiredService<ShipmentDbContext>();
             CompanySettings? stored = await db.Set<CompanySettings>()
-                .SingleOrDefaultAsync(settings => settings.Id == _settings.Id && settings.CreatorId == _settings.CreatorId);
+                .SingleOrDefaultAsync(settings => settings.Id == model.Id && settings.CreatorId == model.CreatorId);
+
+            // The user signed in or out during the lookup: the row belongs to a load this save no longer owns.
+            if (!ReferenceEquals(_settings, model)) return;
+
             DateTime now = DateTime.UtcNow;
-            CompanySettings updated = _settings with { LastSavedUtc = now, LastUpdatedUtc = now };
+            CompanySettings updated = model with { LastSavedUtc = now, LastUpdatedUtc = now };
 
             if (stored is null)
             {
@@ -175,4 +196,5 @@ else if (_error is null)
     private CompanySettings? _settings;
     private string? _error;
     private bool _saving;
+    private int _loadGeneration;
 }
