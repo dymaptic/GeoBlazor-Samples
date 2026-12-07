@@ -6,6 +6,11 @@ using dymaptic.GeoBlazor.Model;
 using dymaptic.GeoBlazor.Sample.Shared.Pages;
 
 
+// One test class covering one page: parallelizing it would buy nothing, and the analyzer asks the suite to say which
+// way it runs rather than inherit the default silently.
+[assembly: DoNotParallelize]
+
+
 namespace dymaptic.GeoBlazor.Sample.Shared.Tests;
 
 /// <summary>
@@ -152,6 +157,10 @@ public class CustomPopupContentsTests
         [SetsRequiredMembers]
         public RecordingPage()
         {
+            LayoutService = null!;
+            NavigationManager = null!;
+            QueryService = null!;
+            JsRuntime = null!;
         }
 
         public List<Query> Queries { get; } = [];
