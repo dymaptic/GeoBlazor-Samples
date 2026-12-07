@@ -6,8 +6,8 @@ using dymaptic.GeoBlazor.Model;
 using dymaptic.GeoBlazor.Sample.Shared.Pages;
 
 
-// One test class covering one page: parallelizing it would buy nothing, and the analyzer asks the suite to say which
-// way it runs rather than inherit the default silently.
+// The assembly holds one test class covering one page, so parallelizing it would buy nothing. This attribute's
+// scope is the assembly: when a second test class arrives, decide again instead of inheriting this.
 [assembly: DoNotParallelize]
 
 
@@ -153,7 +153,8 @@ public class CustomPopupContentsTests
 
     private sealed class RecordingPage : CustomPopupContents
     {
-        // the page's injected services are never touched by GenerateContent, so the recorder leaves them unset
+        // GenerateContent never touches the page's injected services, so the recorder sets them to null! rather
+        // than standing up a JS runtime and a layout service it would not use.
         [SetsRequiredMembers]
         public RecordingPage()
         {

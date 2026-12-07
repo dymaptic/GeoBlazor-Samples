@@ -151,7 +151,9 @@ else if (_error is null)
 
     private async Task SaveSettings()
     {
-        // Snapshot the model: an auth-change reload can replace or clear _settings while this save awaits.
+        // Hold this reference for the whole save: an auth-change reload can replace or clear _settings while the
+        // lookup awaits, and the guard below compares the live field against this one. The form binds to the same
+        // object, so edits made during the save are what gets written.
         CompanySettings? model = _settings;
         if (model is null || _saving) return;
 
