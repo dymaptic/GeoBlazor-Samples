@@ -7,6 +7,10 @@
 
 
     <ItemGroup>
+        <InternalsVisibleTo Include="dymaptic.GeoBlazor.Sample.Shared.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <SupportedPlatform Include="browser"/>
     </ItemGroup>
 
