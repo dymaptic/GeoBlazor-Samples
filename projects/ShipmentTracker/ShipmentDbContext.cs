@@ -11,6 +11,8 @@ public class ShipmentDbContext(DbContextOptions options,
     {
         base.OnModelCreating(modelBuilder);
         
+        modelBuilder.Entity<CompanySettings>();
+
         modelBuilder.Entity<Shipment>()
             .Property(s => s.Status)
             .HasConversion(s => (int)s, s => (ShipmentStatus)s);

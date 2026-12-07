@@ -27,11 +27,19 @@ Real-world example applications built with GeoBlazor. Several accompany blog pos
 - **MuseumsOfChicago** - Museum location finder
 - **NationFinder** / **NationFinder2** - Country search applications
 - **PointsOnAMapBlog** - Points of interest mapping
-- **ShipmentTracker** - Shipment tracking (needs `../dymaptic.Blazor.StateManagement`, which is not in this repository)
+- **ShipmentTracker** - Shipment tracking with the StateManagement Git submodule
 - **SimpleSearch** - Search widget walkthrough
 - **SolarTracker** - Day/night terminator
 
 ## Getting Started
+
+For ShipmentTracker or a checkout of the full solution, include the StateManagement submodule:
+
+```bash
+git clone --branch v5.0 --recurse-submodules https://github.com/dymaptic/GeoBlazor-Samples.git
+```
+
+In an existing checkout, run `git submodule update --init --recursive` from the repository root. This checks out the revision ShipmentTracker references under `projects/dymaptic.Blazor.StateManagement`.
 
 ### Using the NuGet Package (Default)
 

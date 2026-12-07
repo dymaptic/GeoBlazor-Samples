@@ -38,8 +38,7 @@ builder.Services.AddGeoBlazor(builder.Configuration);
 builder.Services.AddServerStateManagement<ShipmentDbContext>([
     typeof(Shipment),
     typeof(PickupRequestModel),
-    typeof(MonthlyStat),
-    typeof(CompanySettings)
+    typeof(MonthlyStat)
 ], 1, options =>
 {
     options.UseSqlite("Data Source=shipmenttracker.db");

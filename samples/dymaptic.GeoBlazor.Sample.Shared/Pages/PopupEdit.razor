@@ -103,7 +103,7 @@
             "medium" => $"The {{trailName}} trail has a difficulty level of {Colored(level, "purple")}",
             "hard" => $"The {{trailName}} trail has a difficulty level of {Colored(level, "red")}",
             null or "" => "The {trailName} trail has no difficulty level recorded.",
-            _ => $"The {{trailName}} trail has a difficulty level of <b>{level}</b>."
+            _ => $"The {{trailName}} trail has a difficulty level of <b>{System.Net.WebUtility.HtmlEncode(level)}</b>."
         };
         TextContent textElement = new TextContent(text);
 
