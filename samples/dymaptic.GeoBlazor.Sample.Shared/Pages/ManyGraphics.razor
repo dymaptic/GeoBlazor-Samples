@@ -93,7 +93,6 @@
     private async Task AddGraphicsToView()
     {
         _generating = true;
-        StateHasChanged();
         await _cts.CancelAsync();
         _cts = new CancellationTokenSource();
         await _view!.AddGraphics(_graphics, _cts.Token);
@@ -107,7 +106,6 @@
     private async Task AddGraphicsToLayer()
     {
         _generating = true;
-        StateHasChanged();
         await _cts.CancelAsync();
         _cts = new CancellationTokenSource();
         await _graphicsLayer!.Add(_graphics, _cts.Token);
@@ -121,13 +119,11 @@
     private async Task ClearGraphics()
     {
         _generating = true;
-        StateHasChanged();
         await _cts.CancelAsync();
         _cts = new CancellationTokenSource();
         await _graphicsLayer!.Clear();
         await _view!.ClearGraphics();
         _generating = false;
-        StateHasChanged();
     }
 
     private Graphic GenerateGraphic()

@@ -19,7 +19,7 @@
             MauiEmbedding;
         </UnoFeatures>
 
-        <UserSecretsId>60754166-2e08-4c50-bc9b-09061b92213c</UserSecretsId>
+        <UserSecretsId>8fd6e776-4434-4649-b202-09b0c3b479f5</UserSecretsId>
     </PropertyGroup>
 
     <!-- Workaround: WinUI XAML compiler generates XamlTypeInfo.g.cs that references

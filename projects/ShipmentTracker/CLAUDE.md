@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Blazor Web App (interactive Server + WebAssembly, with a separate `ShipmentTracker.Client` project for the WASM side) showcasing shipment tracking visualization using GeoBlazor Pro - a .NET wrapper for ArcGIS Maps SDK for JavaScript. The application displays shipments on an interactive map with various layers and widgets.
+This is a Blazor Web App (interactive Server + WebAssembly, with a separate `ShipmentTracker.Client` project for the WASM side) showcasing shipment tracking visualization using GeoBlazor - a .NET wrapper for ArcGIS Maps SDK for JavaScript. The application displays shipments on an interactive map with various layers and widgets.
 
 ## Key Technologies
 
 Versions are pinned in the `.csproj` files — check there rather than relying on docs:
 
 - **ASP.NET Core / Blazor Web App** - Web framework (Server host + WASM `ShipmentTracker.Client`)
-- **GeoBlazor Pro** - GIS mapping components for Blazor
+- **GeoBlazor** (`dymaptic.GeoBlazor`) - GIS mapping components for Blazor
 - **Radzen Blazor** - UI component library
 - **ArcGIS Maps SDK** - Underlying mapping technology
 
@@ -39,7 +39,7 @@ The application runs on:
 
 ### Core Components
 
-- **Program.cs** - Application startup, configures GeoBlazor Pro and dependency injection
+- **Program.cs** - Application startup, configures GeoBlazor and dependency injection
 - **Repository.cs** (server project) - Data access layer that loads shipment data from `export.json`
 - **ShipmentTracker.Client/Records.cs** - Domain models including `Shipment`, `ShipmentStatus`, `SearchCriteria`, and `CategoryColors`
 
@@ -51,7 +51,7 @@ The application runs on:
 
 ### GeoBlazor Integration
 
-The application heavily uses GeoBlazor Pro components:
+The application heavily uses GeoBlazor components:
 - **MapView** - Main map container with basemap and layers
 - **GraphicsLayer** - Displays shipment locations as graphics
 - **FeatureLayer** - Weather data overlay
@@ -78,7 +78,7 @@ The application heavily uses GeoBlazor Pro components:
 - **NuGet Config**: Uses local packages from `../packages` directory
 - **Launch Settings**: Configured for both HTTP and HTTPS development profiles
 - **User Secrets**: Enabled for secure configuration storage
-- **GeoBlazor Pro**: Requires proper licensing configuration in appsettings or user secrets
+- **GeoBlazor**: An optional registration key (`GeoBlazor:RegistrationKey`) can go in appsettings or user secrets; without one GeoBlazor prints a console reminder and every feature still works
 
 ## Data Structure
 

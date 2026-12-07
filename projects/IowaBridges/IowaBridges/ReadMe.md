@@ -15,18 +15,15 @@
    _Note: User secrets are not supported in the WebAssembly project, so you will need to use `appsettings.json` or `appsettings.Development.json` for that project._
 
 
-3. Register at [licensing.dymaptic.com](https://licensing.dymaptic.com) for a free GeoBlazor Core Registration key,
-   or to purchase a GeoBlazor Pro license key with additional features and support.
-   Add the key to all the `appsettings.json`/`appsettings.Development.json`/`secrets.json` files:
+3. Optionally, register at [geoblazor.com/keys](https://geoblazor.com/keys) for a free GeoBlazor registration key.
+   GeoBlazor works without one: it only prints a one-time reminder to the console. If you have a key, add it to all the
+   `appsettings.json`/`appsettings.Development.json`/`secrets.json` files:
 
     ```json
         {
             "ArcGISApiKey": "YourArcGISApiKey",
             "GeoBlazor": {
-                // GeoBlazor Core
                 "RegistrationKey": "YourGeoBlazorRegistrationKey"
-                // GeoBlazor Pro
-                "LicenseKey": "YourGeoBlazorProLicenseKey"
             }
         }
     ```

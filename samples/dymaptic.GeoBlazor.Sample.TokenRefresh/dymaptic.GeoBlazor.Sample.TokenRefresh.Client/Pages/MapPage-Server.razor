@@ -204,7 +204,6 @@ else
         _isTestingToken = true;
         _tokenTestResult = "";
         _errorMessage = "";
-        StateHasChanged();
         
         try
         {
@@ -235,7 +234,6 @@ else
         {
             _isTestingToken = false;
             _tokenRequestInProgress = false;
-            StateHasChanged();
         }
     }
 
@@ -244,7 +242,6 @@ else
         _isTestingToken = true;
         _tokenTestResult = "";
         _errorMessage = "";
-        StateHasChanged();
 
         try
         {
@@ -263,7 +260,6 @@ else
         }
 
         _isTestingToken = false;
-        StateHasChanged();
     }
 
     private async Task GetTokenExpires()
@@ -271,7 +267,6 @@ else
         _isTestingToken = true;
         _tokenTestResult = "";
         _errorMessage = "";
-        StateHasChanged();
 
         try
         {
@@ -303,6 +298,5 @@ else
         }
 
         _isTestingToken = false;
-        StateHasChanged();
     }
 }

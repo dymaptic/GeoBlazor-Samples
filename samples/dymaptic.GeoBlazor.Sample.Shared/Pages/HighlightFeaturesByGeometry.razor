@@ -12,10 +12,6 @@
     Feature Table below. Draw multiple rectangles to expand the selection. Use the
     "Clear Selection" button to reset.
 </p>
-<p class="instructions" style="color: var(--geoblazor-accent);">
-    <br/>
-    For more information about licensing these advanced features, contact <a href="mailto:info@dymaptic.com">info@dymaptic.com</a>.
-</p>
 
 <MapView @ref="_mapView"
          Class="map-view"
@@ -197,9 +193,18 @@
             // Get objectIds from the query result
             _selectedObjectIds.Clear();
 
+            // Read the ID field's name from the layer: attribute lookups are case-sensitive, and services spell it
+            // differently (ObjectId, OBJECTID, objectid, FID).
+            string? objectIdField = await _npsLayer!.GetObjectIdField();
+            if (objectIdField is null)
+            {
+                await ClearSelection();
+                return;
+            }
+
             foreach (Graphic feature in result.Features)
             {
-                if (feature.Attributes.TryGetValue("ObjectId", out object? oidValue) && oidValue is not null)
+                if (feature.Attributes.TryGetValue(objectIdField, out object? oidValue) && oidValue is not null)
                 {
                     if (long.TryParse(oidValue.ToString(), out long oid))
                     {

@@ -19,18 +19,18 @@ Then browse to <https://localhost:7654>.
 
 ## Configuration
 
-Add your ArcGIS API key and (optionally) a GeoBlazor license/registration key to `IowaBridges/appsettings.Development.json`:
+Add your ArcGIS API key and, optionally, a GeoBlazor registration key to `IowaBridges/appsettings.Development.json`:
 
 ```json
 {
   "ArcGISApiKey": "YOUR_ARCGIS_API_KEY",
   "GeoBlazor": {
-    "RegistrationKey": "YOUR_GEOBLAZOR_CORE_REGISTRATION_KEY"
+    "RegistrationKey": "YOUR_GEOBLAZOR_REGISTRATION_KEY"
   }
 }
 ```
 
-Get an ArcGIS API key at the [ArcGIS Location Platform](https://location.arcgis.com/) and a free GeoBlazor Core registration key at [licensing.dymaptic.com](https://licensing.dymaptic.com).
+Get an ArcGIS API key at the [ArcGIS Location Platform](https://location.arcgis.com/) and, if you want one, a free GeoBlazor registration key at [geoblazor.com/keys](https://geoblazor.com/keys). GeoBlazor works without it.
 
 ## Data
 

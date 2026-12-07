@@ -89,7 +89,7 @@
         {
             _dotNetRef = DotNetObjectReference.Create(this);
             await ConfigureSlider();
-            await JsRuntime.InvokeVoidAsync("initCalciteSlider", SliderId, _dotNetRef,
+            await JsRuntime.InvokeVoidIfConnectedAsync("initCalciteSlider", SliderId, _dotNetRef,
                 nameof(OnSliderChanged));
         }
     }
@@ -182,7 +182,7 @@
     private async Task ConfigureSlider()
     {
         SliderSetting setting = SliderSettings[_stretchType];
-        await JsRuntime.InvokeVoidAsync("configureCalciteSlider", SliderId, setting.Min, setting.Max,
+        await JsRuntime.InvokeVoidIfConnectedAsync("configureCalciteSlider", SliderId, setting.Min, setting.Max,
             setting.Step, setting.Ticks, setting.Values);
     }
 

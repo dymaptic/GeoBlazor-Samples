@@ -2,13 +2,13 @@
 
 This sample shows how to use the GeoBlazor library in a Blazor WebAssembly Standalone App. It also showcases many different features of the library.
 
-To run the sample, you need to add an ArcGIS API key and a GeoBlazor Registration key to an `appsettings.json` file in the `wwwroot` directory.
+To run the sample, add an ArcGIS API key, and optionally a free GeoBlazor registration key, to an `appsettings.json` file in the `wwwroot` directory.
 
 ```json
 {
   "ArcGisAPIKey": "YOUR_ARCGIS_API_KEY",
   "GeoBlazor" : {
-    "LicenseKey": "YOUR_GEOBLAZOR_LICENSE_KEY"
+    "RegistrationKey": "YOUR_GEOBLAZOR_REGISTRATION_KEY"
   }
 }
 ```

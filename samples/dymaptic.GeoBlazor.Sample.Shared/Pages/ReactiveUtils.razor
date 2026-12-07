@@ -235,7 +235,6 @@ else
     private async Task OnViewRendered()
     {
         await _homeWidget!.SetVisibility(false);
-        StateHasChanged();
     }
 
     private async Task ToggleClickHandler()
@@ -427,10 +426,8 @@ else
     private async Task AttachZoomWatcher()
     {
         _zoomValue = null;
-        StateHasChanged();
         _zoomValue = await _view!.AwaitReactiveSingleWatchUpdate<double?>("view?.zoom");
         _zoomWatcherAttached = false;
-        StateHasChanged();
     }
 
     private SceneView? _view;

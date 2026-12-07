@@ -9,10 +9,6 @@
     Tick two or more survey sites, then choose "Edit selected sites". The Editor Widget opens one form that
     applies each value you enter to every selected feature. Press Update to save the change to the layer.
 </p>
-<p class="instructions" style="color: var(--geoblazor-accent);">
-    <br/>
-    For more information about licensing these advanced features, contact <a href="mailto:info@dymaptic.com">info@dymaptic.com</a>.
-</p>
 <MapView @ref="_view"
          Longitude="-118.25"
          Latitude="34.05"
@@ -76,7 +72,7 @@
     // through the editor element's own method.
     private async Task EditSelectedSites()
     {
-        await JsRuntime.InvokeVoidAsync("startMultiFeatureEdit", LayerTitle, _selectedNames);
+        await JsRuntime.InvokeVoidIfConnectedAsync("startMultiFeatureEdit", LayerTitle, _selectedNames);
     }
 
     private void ToggleSite(string name, bool isSelected)

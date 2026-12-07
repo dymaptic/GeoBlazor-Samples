@@ -112,14 +112,14 @@
                 new SimpleFillSymbol(new Outline(new MapColor(0, 0, 0, 0)),
                     new MapColor(0, 0, 0, 0.3), SimpleFillSymbolStyle.Solid));
             await _graphicsLayer!.Add(_terminus);
-            await JsRuntime.InvokeVoidAsync("removeLoadingCursor");
+            await SetLoadingCursor(false);
         }
         else if (_cancel)
         {
             _cancel = false;
             _movingToSunrise = false;
             _movingToSunset = false;
-            await JsRuntime.InvokeVoidAsync("removeLoadingCursor");
+            await SetLoadingCursor(false);
         }
         else if (_movingToSunrise)
         {
@@ -237,7 +237,7 @@
 
     private async Task GoToSunrise()
     {
-        await JsRuntime.InvokeVoidAsync("setLoadingCursor");
+        await SetLoadingCursor(true);
         _movingToSunrise = true;
         _selectedDateTime = _selectedDateTime.AddMinutes(_skipInterval);
         await OnViewRendered();
@@ -245,7 +245,7 @@
 
     private async Task GoToSunset()
     {
-        await JsRuntime.InvokeVoidAsync("setLoadingCursor");
+        await SetLoadingCursor(true);
         _movingToSunset = true;
         _selectedDateTime = _selectedDateTime.AddMinutes(_skipInterval);
         await OnViewRendered();
@@ -273,7 +273,7 @@
         {
             _isNightTime = !_isNightTime;
             _adjusting = false;
-            await JsRuntime.InvokeVoidAsync("removeLoadingCursor");
+            await SetLoadingCursor(false);
         }
     }
 
@@ -315,7 +315,7 @@
 
     private async Task GetTimeZone()
     {
-        await JsRuntime.InvokeVoidAsync("setLoadingCursor");
+        await SetLoadingCursor(true);
         if (_polygon is not null)
         {
             _isNightTime = await GeometryEngine.Intersects(_focusPoint!, _polygon!);
@@ -334,7 +334,7 @@
                 break;
             }
         }
-        await JsRuntime.InvokeVoidAsync("removeLoadingCursor");
+        await SetLoadingCursor(false);
     }
    
     
@@ -393,5 +393,17 @@
     private readonly Dictionary<int, double> _declinationPerDay = [];
     private const string TimeZoneServiceUrl = 
         "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/World_Time_Zones/FeatureServer/0//query?where=1%3D1&outFields=*&f=json";
+
+    private async Task SetLoadingCursor(bool loading)
+    {
+        try
+        {
+            await JsRuntime.InvokeVoidAsync(loading ? "setLoadingCursor" : "removeLoadingCursor");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser connection is gone; there is no cursor to change.
+        }
+    }
 
 }

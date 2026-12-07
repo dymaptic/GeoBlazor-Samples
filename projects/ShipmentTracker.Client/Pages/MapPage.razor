@@ -105,7 +105,7 @@
 
     private async Task OnViewRendered()
     {
-        if (_graphicsAdded) return;
+        if (_graphicsAdded || _shipmentGraphics.Count == 0) return;
 
         try
         {

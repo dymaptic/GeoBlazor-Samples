@@ -29,7 +29,7 @@
 
             // Per wikipedia, the area of antarctica is 14,200,000 km^2 and the area of a circle is pi*r^2, we need to compute the radius of the circle with that area
             double radius = Math.Sqrt(14200000 / Math.PI);
-            Polygon buffer = await GeometryEngine.GeodesicBuffer(point, radius, GeometryEngineLinearUnit.Kilometers);
+            Polygon? buffer = await GeometryEngine.GeodesicBuffer(point, radius, GeometryEngineLinearUnit.Kilometers);
 
             // Create a Red dot symbol
             SimpleMarkerSymbol pointSymbol = new SimpleMarkerSymbol(new Outline(new MapColor("#E24E42"), 0), new MapColor("#E24E42"), 10, SimpleMarkerSymbolStyle.Circle);

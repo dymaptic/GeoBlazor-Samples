@@ -38,7 +38,7 @@ public partial class CustomPopupContents
 
     [Inject]
     public required QueryService QueryService { get; set; }
-    
+
     [Inject]
     public required IJSRuntime JsRuntime { get; set; }
 
@@ -46,7 +46,7 @@ public partial class CustomPopupContents
     {
         if (firstRender)
         {
-            bool isDarkMode = await JsRuntime.InvokeAsync<bool>("isDarkMode");
+            bool isDarkMode = await JsRuntime.InvokeIfConnectedAsync<bool>("isDarkMode");
 
             if (isDarkMode)
             {
@@ -57,6 +57,9 @@ public partial class CustomPopupContents
 
     private async Task<dymaptic.GeoBlazor.Interfaces.IPopupTemplateContentCreatorFunctionValue> GenerateContent(PopupTemplateCreatorEvent? creatorEvent)
     {
+        // fresh per popup: a state with no schools in a category must not show the previous state's value
+        SchoolStatistics stats = new();
+
         try
         {
             StatisticDefinition levelCount = new("LEVEL_", "level_count",
@@ -86,18 +89,18 @@ public partial class CustomPopupContents
                 switch (attributes["LEVEL_"])
                 {
                     case "Elementary":
-                        _stats.ElementaryCount = attributes["level_count"] as int? ?? 0;
-                        _stats.ElementaryAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
+                        stats.ElementaryCount = (int)(attributes["level_count"] as double? ?? 0);
+                        stats.ElementaryAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
 
                         break;
                     case "Secondary":
-                        _stats.SecondaryCount = attributes["level_count"] as int? ?? 0;
-                        _stats.SecondaryAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
+                        stats.SecondaryCount = (int)(attributes["level_count"] as double? ?? 0);
+                        stats.SecondaryAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
 
                         break;
                     case "Combined elementary and secondary":
-                        _stats.TotalCount = attributes["level_count"] as int? ?? 0;
-                        _stats.TotalAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
+                        stats.TotalCount = (int)(attributes["level_count"] as double? ?? 0);
+                        stats.TotalAverageEnrollment = attributes["enroll_avg"] as double? ?? 0;
 
                         break;
                 }
@@ -107,17 +110,16 @@ public partial class CustomPopupContents
         {
             Console.WriteLine(e);
         }
-        
+
         return (PopupTemplateContentCreated)$"""
-                There is a total of <b>{_stats.ElementaryCount + _stats.SecondaryCount + _stats.TotalCount}</b> 
+                There is a total of <b>{stats.ElementaryCount + stats.SecondaryCount + stats.TotalCount}</b> 
                 private schools that reside within the state. Out of this total amount of private schools: 
-                <ul><li><b>{_stats.ElementaryCount}</b> were classified as elementary, with an average enrollment of 
-                <b>{_stats.ElementaryAvgFormatted}</b> students.</li>
-                <li><b>{_stats.SecondaryCount}</b> were classified as secondary, with an average enrollment of 
-                <b>{_stats.SecondaryAvgFormatted}</b> students.</li>
-                <li><b>{_stats.TotalCount
-                }</b> were classified as both elementary and secondary, with an average enrollment of 
-                <b>{_stats.TotalAvgFormatted} </b>students.</li></ul>
+                <ul><li><b>{stats.ElementaryCount}</b> were classified as elementary, with an average enrollment of 
+                <b>{stats.ElementaryAvgFormatted}</b> students.</li>
+                <li><b>{stats.SecondaryCount}</b> were classified as secondary, with an average enrollment of 
+                <b>{stats.SecondaryAvgFormatted}</b> students.</li>
+                <li><b>{stats.TotalCount}</b> were classified as both elementary and secondary, with an average enrollment of
+                <b>{stats.TotalAvgFormatted} </b>students.</li></ul>
                 """;
     }
 
@@ -141,7 +143,6 @@ public partial class CustomPopupContents
     private MapView? _mapView;
     private FeatureLayer? _schoolsLayer;
     private PopupWidget? _popupWidget;
-    private readonly SchoolStatistics _stats = new();
     private readonly string _queryUrl =
         "https://services.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/PrivateSchools/FeatureServer/0";
     private string _logoUrl = "_content/dymaptic.GeoBlazor.Sample.Shared/images/GeoBlazor_by_dymaptic-Logo-400px-dark.webp";

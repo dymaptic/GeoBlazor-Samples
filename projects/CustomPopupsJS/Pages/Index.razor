@@ -1,4 +1,5 @@
 ﻿@page "/"
+@inject IJSRuntime JsRuntime
 
 <PageTitle>Index</PageTitle>
 
@@ -54,10 +55,17 @@
         if (firstLoad)
         {
             firstLoad = false;
-            // Import a reference to our JS file
-            IJSObjectReference module = await mapView!.JsRuntime.InvokeAsync<IJSObjectReference>("import", "/scripts/custom.js");
-            // call the function to configure the layer
-            await module.InvokeVoidAsync("configureLayer", graphicsLayer.Id, mapView.Id);
+            try
+            {
+                // Import a reference to our JS file
+                IJSObjectReference module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "/scripts/custom.js");
+                // call the function to configure the layer
+                await module.InvokeVoidAsync("configureLayer", graphicsLayer!.Id, mapView!.Id);
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser connection is gone; nothing to configure.
+            }
         }
     
     }
