@@ -2,6 +2,7 @@
 @using Microsoft.EntityFrameworkCore
 @using System.Security.Claims
 @attribute [Authorize]
+@implements IDisposable
 @inject AuthenticationStateProvider Authentication
 @inject IServiceScopeFactory ScopeFactory
 @inject NavigationManager Navigation
@@ -81,6 +82,33 @@ else if (_error is null)
 @code {
     protected override async Task OnInitializedAsync()
     {
+        Authentication.AuthenticationStateChanged += OnAuthenticationStateChanged;
+
+        await LoadSettings();
+    }
+
+    public void Dispose()
+    {
+        Authentication.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    }
+
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> authenticationState)
+    {
+        // The provider raises this outside Blazor's synchronization context, so the reload and its re-render are
+        // marshaled back to the renderer.
+        _ = InvokeAsync(async () =>
+        {
+            await LoadSettings();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadSettings()
+    {
+        // A reload follows a sign-in or sign-out, so anything the previous user loaded is discarded first.
+        _settings = null;
+        _error = null;
+
         ClaimsPrincipal user = (await Authentication.GetAuthenticationStateAsync()).User;
         if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out Guid ownerId))
         {
