@@ -104,12 +104,16 @@
         // One-shot: disarm immediately so a missed click doesn't stay sticky.
         _moveArmed = false;
 
+        // Hit-test only the editable layer, so the basemap under the cursor is never picked.
         HitTestOptions options = new()
         {
-            IncludeByGeoBlazorId = [_featureLayer.Id]
+            Include = [_featureLayer]
         };
         ViewHitTestResult hit = (await _mapView.HitTest(evt, options))!;
-        Graphic? graphic = hit.Results.OfType<GraphicHit>().FirstOrDefault()?.Graphic;
+        // Only the editable layer's own features can be moved. Checking the layer as well as filtering the hit test
+        // keeps a basemap feature under the cursor, which has no geometry to move, from ever being staged.
+        Graphic? graphic = hit.Results.OfType<GraphicHit>()
+            .FirstOrDefault(h => h.LayerId == _featureLayer.Id && h.Graphic.Geometry is not null)?.Graphic;
 
         if (graphic is null)
         {
@@ -118,8 +122,12 @@
         }
 
         // Stage the picked graphic into the Sketch's own GraphicsLayer so the widget can operate on it.
-        await _sketchLayer.Add(graphic);
-        await _sketchWidget.TriggerUpdate(graphic, _updateOptions);
+        // A FeatureLayer draws its features through its renderer, so the picked graphic has no symbol of its own. In
+        // the GraphicsLayer it would draw nothing, and Sketch only starts a move when the drag lands on a drawn
+        // graphic, so stage a symbolized copy. The copied attributes keep the OBJECTID that ApplyEdits needs.
+        Graphic staged = new(graphic.Geometry, _stagingSymbol, attributes: graphic.Attributes);
+        await _sketchLayer.Add(staged);
+        await _sketchWidget.TriggerUpdate([staged], _updateOptions);
         _editing = true;
         _statusMessage = null;
     }
@@ -211,6 +219,10 @@
 
     // Configure the SketchWidget to perform a Move update; all other options use their defaults.
     private readonly UpdateOptions _updateOptions = new(null, Tool: UpdateTool.Move);
+
+    // The symbol the staged copy is drawn with while it is being moved.
+    private readonly SimpleFillSymbol _stagingSymbol = new(new Outline(new MapColor("white"), 1),
+        new MapColor(255, 165, 0, 0.6));
 
     private MapView? _mapView;
     private FeatureLayer? _featureLayer;
