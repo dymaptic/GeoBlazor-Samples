@@ -120,7 +120,7 @@
             return;
         }
 
-        foreach (IFeatureTableActiveFilter filter in activeFilters)
+        foreach (IFeatureTableSupportedFilters filter in activeFilters)
         {
             // Check if the active filter is a selection filter and if the selections have changed
             if (filter is SelectionFilter { ObjectIds: not null } selectionFilter

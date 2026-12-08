@@ -210,7 +210,7 @@
     }
 
     // Configure the SketchWidget to perform a Move update; all other options use their defaults.
-    private readonly SketchViewModelUpdateUpdateOptions _updateOptions = new(Tool: SketchTool.Move);
+    private readonly UpdateOptions _updateOptions = new(null, Tool: UpdateTool.Move);
 
     private MapView? _mapView;
     private FeatureLayer? _featureLayer;
