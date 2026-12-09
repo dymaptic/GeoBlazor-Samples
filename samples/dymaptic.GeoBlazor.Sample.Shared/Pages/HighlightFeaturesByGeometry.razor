@@ -16,9 +16,13 @@
 <MapView @ref="_mapView"
          Class="map-view"
          BackgroundColor="@(new MapColor("white"))"
-         OnViewRendered="OnViewRendered"
          OnViewLayerviewCreate="OnLayerViewCreate">
     <SpatialReference Wkid="102003" />
+    @* Start on the lower 48 states. Setting the extent only after the first render left a wider first view, whose
+       feature tiles reach beyond the Albers projection's valid range and fail on the server. *@
+    <Extent Xmax="2275062" Xmin="-2752064" Ymax="1676207" Ymin="-1348080">
+        <SpatialReference Wkid="102003" />
+    </Extent>
     <MapViewConstraints SnapToZoom="false" MinScale="50465153" />
     <Map>
         <Basemap>
@@ -87,22 +91,6 @@
         "the selected rows in the table, and synchronizes hovering rows with on-map highlights. The sample is " +
         "intended to demonstrate coordinated spatial-and-tabular selection driven by user-drawn geometry.";
 
-    private async Task OnViewRendered()
-    {
-        if (_firstRender)
-        {
-            _firstRender = false;
-
-            // Set extent to the lower 48 states
-            await _mapView!.SetExtent(new Extent(
-                xmax: 2275062,
-                xmin: -2752064,
-                ymax: 1676207,
-                ymin: -1348080,
-                spatialReference: new SpatialReference(102003)));
-        }
-    }
-
     private void OnLayerViewCreate(LayerViewCreateEvent createEvent)
     {
         if (createEvent.LayerView is FeatureLayerView flv && createEvent.Layer?.Id == _npsLayer?.Id)
@@ -142,25 +130,24 @@
 
     private async Task OnSketchCreate(CreateEvent sketchEvent)
     {
-        if (sketchEvent.State == SketchCreateEventState.Complete
-            && _polygonGraphicsLayer is not null)
+        if (sketchEvent.State != SketchCreateEventState.Complete
+            || sketchEvent.Graphic?.Geometry is not { } drawnGeometry)
         {
-            // Get all drawn rectangle geometries and union them
-            Geometry[] geometries = _polygonGraphicsLayer.Graphics
-                .Where(g => g.Geometry is not null)
-                .Select(g => g.Geometry!)
-                .ToArray();
+            return;
+        }
 
-            if (geometries.Length == 0) return;
+        // Rectangles accumulate until Clear Selection, and the query uses their union. They are kept here, from the
+        // create event: the Sketch widget adds each rectangle to the graphics layer in JavaScript, which does not
+        // update that layer's Graphics collection in C#.
+        _drawnGeometries.Add(drawnGeometry);
 
-            Geometry? queryGeometry = geometries.Length == 1
-                ? geometries[0]
-                : await GeometryEngine.Union(geometries);
+        Geometry? queryGeometry = _drawnGeometries.Count == 1
+            ? drawnGeometry
+            : await GeometryEngine.Union(_drawnGeometries.ToArray());
 
-            if (queryGeometry is not null)
-            {
-                await SelectFeatures(queryGeometry);
-            }
+        if (queryGeometry is not null)
+        {
+            await SelectFeatures(queryGeometry);
         }
     }
 
@@ -234,6 +221,7 @@
     private async Task ClearSelection()
     {
         _selectedObjectIds.Clear();
+        _drawnGeometries.Clear();
 
         if (_featureTable is not null)
         {
@@ -286,6 +274,6 @@
     private FeatureTableWidget? _featureTable;
     private FeatureLayerView? _layerView;
     private readonly List<ObjectId> _selectedObjectIds = [];
-    private bool _firstRender = true;
+    private readonly List<Geometry> _drawnGeometries = [];
     ResourceHandle? _onRowOverHighlight;
 }
