@@ -102,21 +102,16 @@
 
                 Console.WriteLine($"Attributes: NAME={newName}, YEAR={newYear}, CAT={_category}, WIND_KTS={_wind}");
 
-                if (_highlighted && ((_name != newName) || (_year != newYear)))
-                {
-                    await _layerView!.SetFeatureEffect(null);
-                    _highlighted = false;
-                }
-
-                if (!_highlighted)
+                if (!_highlighted || (_name != newName) || (_year != newYear))
                 {
                     // FeatureLayerView no longer exposes CreateQuery, QueryObjectIds, or Highlight, so the layer
-                    // runs the query and a feature effect marks the matching features instead
+                    // runs the query and a feature effect marks the matching features instead. The new storm's
+                    // effect replaces the old one directly; see ClearHighlight for why it is never set to null.
                     Query layerQuery = new() { Where = $"YEAR = {newYear} AND NAME = '{newName}'" };
                     ObjectId[] ids = await _hurricaneLayer!.QueryObjectIds(layerQuery) ?? [];
                     await _layerView!.SetFeatureEffect(new FeatureEffect(
                         filter: new LayerFeatureFilter(ObjectIds: ids),
-                        includedEffect: "bloom(2, 1px, 0.1)"));
+                        includedEffect: HighlightEffect));
                     _highlighted = true;
                     _year = newYear;
                     _name = newName;
@@ -124,8 +119,7 @@
             }
             else if (_highlighted)
             {
-                await _layerView!.SetFeatureEffect(null);
-                _highlighted = false;
+                await ClearHighlight();
             }
         }
         catch (Exception ex)
@@ -138,6 +132,18 @@
         }
     }
 
+    // ArcGIS animates a change of feature effect. Setting the effect to null drops the filter at once while the
+    // bloom fades out, so every track glows for about a second. Keeping the bloom and switching to a filter that
+    // matches nothing removes the highlight without that flash.
+    private async Task ClearHighlight()
+    {
+        await _layerView!.SetFeatureEffect(new FeatureEffect(
+            filter: new LayerFeatureFilter(Where: "1=0"),
+            includedEffect: HighlightEffect));
+        _highlighted = false;
+    }
+
+    private const string HighlightEffect = "bloom(2, 1px, 0.1)";
     private MapView? _mapView;
     private FeatureLayer? _hurricaneLayer;
     private string? _name;
