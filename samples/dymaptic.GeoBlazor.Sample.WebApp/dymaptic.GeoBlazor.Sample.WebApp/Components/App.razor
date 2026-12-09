@@ -12,9 +12,8 @@
         <link href="@Assets["_content/dymaptic.GeoBlazor"]" />
         <link href="@Assets["_content/dymaptic.GeoBlazor.Sample.Shared"]" />
         <script src="@Assets["_content/dymaptic.GeoBlazor.Sample.Shared/functions.js"]"></script>
-        @* Calcite and the ArcGIS components come from the GeoBlazor bundle, which registers them when the core
-           module loads. A second Calcite build loaded here would win the custom-element registration and
-           render Calcite 3 elements against the ArcGIS 5 map components. *@
+        @* Do not add a CDN ArcGIS SDK or Calcite script here. The GeoBlazor bundle registers those custom
+           elements when its core module loads, and a second copy loaded first would win the registration. *@
         <ImportMap />
 
         @{

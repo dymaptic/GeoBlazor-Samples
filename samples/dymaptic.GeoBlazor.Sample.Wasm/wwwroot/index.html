@@ -13,8 +13,8 @@
         <link href="_content/dymaptic.GeoBlazor"/>
         <link href="dymaptic.GeoBlazor.Sample.Wasm.styles.css" rel="stylesheet"/>
         <script src="_content/dymaptic.GeoBlazor.Sample.Shared/functions.js"></script>
-        <!-- Calcite and the ArcGIS web components come from the GeoBlazor bundle, which registers them when the
-             core module loads. A second SDK loaded here would win the custom-element registration. -->
+        <!-- Do not add a CDN ArcGIS SDK or Calcite script here. The GeoBlazor bundle registers those custom
+             elements when its core module loads, and a second copy loaded first would win the registration. -->
     </head>
 
     <body>
