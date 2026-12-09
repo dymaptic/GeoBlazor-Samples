@@ -47,24 +47,25 @@
             </h5>
             <div id="content" style="padding: 5px">
                 <label>
-                    <calcite-radio-group
+                    @* calcite-radio-group was renamed calcite-radio-button-group in Calcite 4, the version the GeoBlazor
+                       bundle ships. The old tag renders nothing once the CDN's Calcite 3 is gone. *@
+                    <calcite-radio-button-group
                         id="orderDirectionSelection"
+                        name="orderDirection"
                         layout="horizontal"
-                        appearance="outline"
-                        scale="m"
-                        width="auto">
+                        scale="m">
                         <calcite-label layout="inline">
-                            <calcite-radio-button checked
+                            <calcite-radio-button value="DESC" checked
                                                   @onclick="@(() => _orderDirectionSelected = "DESC")">
                             </calcite-radio-button>
                             Most visited
                         </calcite-label>
                         <calcite-label layout="inline">
-                            <calcite-radio-button @onclick="@(() => _orderDirectionSelected = "ASC")">
+                            <calcite-radio-button value="ASC" @onclick="@(() => _orderDirectionSelected = "ASC")">
                             </calcite-radio-button>
                             Least visited
                         </calcite-label>
-                    </calcite-radio-group>
+                    </calcite-radio-button-group>
                 </label>
                 <br /><br />
                 <label>

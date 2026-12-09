@@ -13,7 +13,8 @@
     <link href="_content/dymaptic.GeoBlazor.Sample.Shared/css/site.css" rel="stylesheet"/>
     <link href="_content/dymaptic.GeoBlazor"/>
     <script src="_content/dymaptic.GeoBlazor.Sample.Shared/functions.js"></script>
-    <script type="module" src="https://js.arcgis.com/calcite-components/3.2.1/calcite.esm.js"></script>
+    <!-- Calcite comes from the GeoBlazor bundle, which registers it when the core module loads. A second
+         Calcite build loaded here would win the custom-element registration. -->
 </head>
 
 <body>
