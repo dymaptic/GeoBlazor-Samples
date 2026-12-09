@@ -66,12 +66,6 @@
     public required IJSRuntime JsRuntime { get; set; }
     
     [Inject]
-    public required JsModuleManager JsModuleManager { get; set; }
-    
-    [Inject]
-    public required AuthenticationManager AuthenticationManager { get; set; }
-    
-    [Inject]
     public required LayoutService LayoutService { get; set; }
     
     [CascadingParameter(Name="PageRouteData")]
@@ -103,9 +97,9 @@
             bool isDarkMode = await JsRuntime.InvokeIfConnectedAsync<bool>("isDarkMode");
             Configuration["GeoBlazor:Theme"] = isDarkMode ? "Dark" : "Light";
 
-            // Route WFS, WMS, and other CORS-blocked requests through the host's /proxy endpoint.
-            IJSObjectReference coreModule = await AuthenticationManager.GetCoreJsModule();
-            await JsRuntime.InvokeVoidIfConnectedAsync("setInterceptors", coreModule);
+            // The request interceptors that route WFS, WMS, and other CORS-blocked requests through the host's
+            // /proxy endpoint are installed by SamplePage, before a map page builds its view. Loading them here
+            // would pull the whole GeoBlazor core module into every page, including map-less ones.
             StateHasChanged();
         }
     }

@@ -1,4 +1,3 @@
-using dymaptic.GeoBlazor.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -27,8 +26,6 @@ public partial class NavMenu
     public required IJSRuntime JsRuntime { get; set; }
     [Inject]
     public required NavigationManager NavigationManager { get; set; }
-    [Inject]
-    public required JsModuleManager JsModuleManager { get; set; }
 
     private string? NavMenuCssClass => CollapseNavMenu ? "lower-collapse" : null;
     private string? GlobalNavMenuCssClass => CollapseGlobalNavMenu ? "upper-collapse" : null;
@@ -68,10 +65,6 @@ public partial class NavMenu
 
         if (firstRender)
         {
-            // instantiate GeoBlazor modules here so we can initialize our JS and register the views
-            IJSObjectReference core = await JsModuleManager.GetCoreJsModule(JsRuntime, CancellationToken.None);
-            await JsRuntime.InvokeVoidIfConnectedAsync("initializeGeoBlazor", core);
-
             string currentPage = NavigationManager
                 .ToBaseRelativePath(NavigationManager.Uri)
                 .Replace("source-code/", "");

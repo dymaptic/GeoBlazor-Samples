@@ -44,6 +44,9 @@ public partial class CustomPopupContents
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // SamplePage performs the GeoBlazor JavaScript handshake here.
+        await base.OnAfterRenderAsync(firstRender);
+
         if (firstRender)
         {
             bool isDarkMode = await JsRuntime.InvokeIfConnectedAsync<bool>("isDarkMode");

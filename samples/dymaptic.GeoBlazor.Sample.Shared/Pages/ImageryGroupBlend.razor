@@ -85,6 +85,9 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // SamplePage performs the GeoBlazor JavaScript handshake here.
+        await base.OnAfterRenderAsync(firstRender);
+
         if (firstRender)
         {
             _dotNetRef = DotNetObjectReference.Create(this);
