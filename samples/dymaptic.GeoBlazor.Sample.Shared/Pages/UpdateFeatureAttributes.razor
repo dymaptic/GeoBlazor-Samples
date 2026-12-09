@@ -48,8 +48,8 @@
     @if (_featureLayer is not null)
     {
         <FeatureFormWidget @ref="_form" 
-                           LayerId="@_featureLayer!.Id" 
-                           GroupDisplay="GroupDisplay.Sequential" 
+                           LayerId="@_featureLayer!.Id"
+                           GroupDisplay="GroupDisplay.Sequential"
                            ContainerId="form"
                            OnSubmit="OnFormSubmit"
                            OnValueChange="OnValueChange" />
@@ -97,13 +97,19 @@
             _highlightHandle = null;
         }
 
-        ViewHitTestResult hitTest = (await _mapView!.HitTest(clickEvent))!;
-        IViewHit[] results = hitTest.Results;
-        if (results.Length > 0 &&
-            results[0] is GraphicHit graphicHit &&
-            graphicHit.LayerId == _featureLayer!.Id)
+        // Hit-test only the editable layer, so a basemap feature under the cursor is never picked.
+        HitTestOptions options = new() { Include = [_featureLayer!] };
+        ViewHitTestResult hitTest = (await _mapView!.HitTest(clickEvent, options))!;
+        GraphicHit? graphicHit = hitTest.Results.OfType<GraphicHit>()
+            .FirstOrDefault(h => h.LayerId == _featureLayer!.Id);
+
+        // The layer loads from a portal item, so the object ID field is read from the loaded layer rather than set
+        // here. The attribute arrives as a number, which an ObjectId cast from object cannot convert.
+        string? objectIdField = await _featureLayer!.GetObjectIdField();
+        if (graphicHit is not null && objectIdField is not null &&
+            graphicHit.Graphic.Attributes.TryGetValue(objectIdField, out object? value) && value is not null)
         {
-            await SelectFeature((ObjectId)graphicHit.Graphic.Attributes[_featureLayer.ObjectIdField!]!);
+            await SelectFeature(long.Parse(value.ToString()!));
         }
         else
         {
