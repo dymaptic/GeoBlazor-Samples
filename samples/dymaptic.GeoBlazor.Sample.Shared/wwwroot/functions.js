@@ -115,7 +115,13 @@ window.hasSmallWidth = function () {
     return window.innerWidth <= 1075;
 }
 
+let interceptorsInstalled = false;
+
 window.setInterceptors = (core) => {
+    // Every map page calls this once per navigation so the interceptors are in place before its first layer request;
+    // installing them again would just stack duplicate interceptors on the same request.
+    if (interceptorsInstalled) return;
+    interceptorsInstalled = true;
     core.esriConfig.request.interceptors.push({
         before: (params) => {
             let service = getCaseInsensitive(params.requestOptions.query, 'service');

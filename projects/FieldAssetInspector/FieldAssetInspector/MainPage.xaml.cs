@@ -1,5 +1,7 @@
 using FieldAssetInspector.Razor;
 using FieldAssetInspector.Razor.Models;
+// GeoBlazor's implicit usings bring in dymaptic.GeoBlazor.Enums.Visibility; this page means the WinUI one.
+using Visibility = Microsoft.UI.Xaml.Visibility;
 
 namespace FieldAssetInspector;
 
