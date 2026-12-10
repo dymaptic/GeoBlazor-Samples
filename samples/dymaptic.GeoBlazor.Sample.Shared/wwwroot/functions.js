@@ -28,6 +28,10 @@ window.getCalciteSelectValue = (calciteSelect) => {
     return calciteSelect.selectedOption.value;
 }
 
+window.getCalciteRadioGroupValue = (calciteRadioGroup) => {
+    return calciteRadioGroup.selectedItem?.value;
+}
+
 window.setWaitCursor = (wait) => {
     if (wait) {
         document.body.style.cursor = 'wait';

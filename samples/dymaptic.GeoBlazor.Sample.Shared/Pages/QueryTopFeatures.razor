@@ -47,24 +47,22 @@
             </h5>
             <div id="content" style="padding: 5px">
                 <label>
-                    <calcite-radio-group
-                        id="orderDirectionSelection"
-                        layout="horizontal"
-                        appearance="outline"
-                        scale="m"
-                        width="auto">
+                    @* calcite-radio-group does not exist in the bundled Calcite. calcite-radio-button-group is the
+                       grouping element, and its name is what makes the two buttons mutually exclusive. *@
+                    <calcite-radio-button-group @ref="_orderDirectionGroup"
+                                               id="orderDirectionSelection"
+                                               name="orderDirection"
+                                               layout="horizontal"
+                                               scale="m">
                         <calcite-label layout="inline">
-                            <calcite-radio-button checked
-                                                  @onclick="@(() => _orderDirectionSelected = "DESC")">
-                            </calcite-radio-button>
+                            <calcite-radio-button value="DESC" checked></calcite-radio-button>
                             Most visited
                         </calcite-label>
                         <calcite-label layout="inline">
-                            <calcite-radio-button @onclick="@(() => _orderDirectionSelected = "ASC")">
-                            </calcite-radio-button>
+                            <calcite-radio-button value="ASC"></calcite-radio-button>
                             Least visited
                         </calcite-label>
-                    </calcite-radio-group>
+                    </calcite-radio-button-group>
                 </label>
                 <br /><br />
                 <label>
@@ -176,6 +174,7 @@
         _clearQueryBtnAppearance = "outline";
         _queryParksBtnAppearance = "solid";
         _orderByFieldSelected = await GetTimeRange();
+        _orderDirectionSelected = await GetOrderDirection();
         string[] orderByField = [$"{_orderByFieldSelected} {_orderDirectionSelected}"];
         var query = new TopFeaturesQuery
         {
@@ -222,6 +221,14 @@
         return await JsRuntime.InvokeIfConnectedAsync<string>("getCalciteSelectValue", _timeRangeSelect) ?? string.Empty;
     }
 
+    private async Task<string> GetOrderDirection()
+    {
+        string? orderDirection =
+            await JsRuntime.InvokeIfConnectedAsync<string>("getCalciteRadioGroupValue", _orderDirectionGroup);
+
+        return string.IsNullOrEmpty(orderDirection) ? "DESC" : orderDirection;
+    }
+
     private MapView? _mapView;
     private FeatureLayer? _featureLayer;
     private FeatureLayerView? _layerView;
@@ -232,4 +239,5 @@
     private FeatureSet? _results;
     private ElementReference? _topCountSelect;
     private ElementReference? _timeRangeSelect;
+    private ElementReference? _orderDirectionGroup;
 }
