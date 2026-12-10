@@ -12,9 +12,9 @@
 </p>
 <p class="instructions">
     Click the <strong>Move</strong> button to arm the editor, then click any polygon on the map to grab it.
-    Drag the highlighted feature to a new location, then click <strong>Save</strong> to commit the move — the new
-    geometry is sent through <code>FeatureLayer.ApplyEdits</code>, the staging graphic is cleared, and the layer
-    is refreshed so the feature redraws at its updated position. Click <strong>Cancel</strong> (or press
+    Drag the highlighted feature to a new location, then click <strong>Save</strong> to hand the move to
+    <code>FeatureLayer.ApplyEdits</code>, clear the staging graphic, and refresh the layer. The status line reports
+    the result the layer returned. Click <strong>Cancel</strong> (or press
     <strong>Esc</strong>) at any point to abandon the edit. If you click somewhere that isn't a feature, the
     editor disarms and reports "No feature at that point" — click <strong>Move</strong> again to retry.
 </p>
@@ -81,9 +81,11 @@
         "GraphicsLayer, and hands it to SketchWidget.TriggerUpdate with an UpdateOptions configured for " +
         "UpdateTool.Move. A Save button calls SketchWidget.Complete() to finish the active update; the resulting " +
         "SketchUpdateEvent is forwarded to FeatureLayer.ApplyEdits to persist the new geometry in the client-side " +
-        "in-memory source layer, then the staging graphic is removed and the feature layer is refreshed so it redraws " +
-        "at the updated location. The same ApplyEdits call works equally well against a hosted FeatureService — simply " +
-        "replace the in-memory Source with a Url pointing to your service and the rest of the pattern is unchanged. " +
+        "in-memory source layer, then the staging graphic is removed and the feature layer is refreshed. A client-side " +
+        "FeatureLayer backed by an in-memory source does not redraw the moved feature from that edit, so the status " +
+        "line reports what the layer returned rather than claiming a redraw. The same ApplyEdits call works against a " +
+        "hosted FeatureService — replace the in-memory Source with a Url pointing to your service and the rest of the " +
+        "pattern is unchanged. " +
         "A Cancel button (and the Esc key) route through OnKeyDown to SketchWidget.Cancel(), " +
         "which fires a Complete event with Aborted=true so ApplyEdits is skipped. The pattern is useful any time " +
         "you need SketchViewModel's interactive move semantics inside a custom workflow with your own editor UI.";
@@ -104,12 +106,16 @@
         // One-shot: disarm immediately so a missed click doesn't stay sticky.
         _moveArmed = false;
 
+        // Hit-test only the editable layer, so the basemap under the cursor is never picked.
         HitTestOptions options = new()
         {
-            IncludeByGeoBlazorId = [_featureLayer.Id]
+            Include = [_featureLayer]
         };
         ViewHitTestResult hit = (await _mapView.HitTest(evt, options))!;
-        Graphic? graphic = hit.Results.OfType<GraphicHit>().FirstOrDefault()?.Graphic;
+        // Only the editable layer's own features can be moved, so require the hit to name that layer. The geometry
+        // check guards the staging step, which needs a geometry to place in the sketch layer.
+        Graphic? graphic = hit.Results.OfType<GraphicHit>()
+            .FirstOrDefault(h => h.LayerId == _featureLayer.Id && h.Graphic.Geometry is not null)?.Graphic;
 
         if (graphic is null)
         {
@@ -118,8 +124,13 @@
         }
 
         // Stage the picked graphic into the Sketch's own GraphicsLayer so the widget can operate on it.
-        await _sketchLayer.Add(graphic);
-        await _sketchWidget.TriggerUpdate(graphic, _updateOptions);
+        // A FeatureLayer draws its features through its renderer, so the picked graphic has no symbol of its own. In
+        // the GraphicsLayer it would draw nothing, and Sketch only starts a move when the drag lands on a drawn
+        // graphic, so stage a symbolized copy. The copied attributes keep the OBJECTID that ApplyEdits needs.
+        Graphic staged = new(graphic.Geometry, _stagingSymbol, attributes: graphic.Attributes);
+        await _sketchLayer.Add(staged);
+        _stagedGraphic = staged;
+        await _sketchWidget.TriggerUpdate([staged], _updateOptions);
         _editing = true;
         _statusMessage = null;
     }
@@ -160,21 +171,44 @@
         }
 
         _editing = false;
-        Graphic? moved = evt.Graphics?.FirstOrDefault();
 
         // Cancel() fires Complete with Aborted=true; skip ApplyEdits but still clean up the staging graphic.
         if (evt.Aborted == true)
         {
-            if (moved is not null)
-            {
-                await _sketchLayer!.Remove(moved);
-            }
+            await ClearStagedGraphics();
             _statusMessage = "Cancelled.";
             StateHasChanged();
             return;
         }
 
-        if (moved is null || _featureLayer is null) return;
+        if (_featureLayer is null)
+        {
+            await ClearStagedGraphics();
+            return;
+        }
+
+        // Sketch reports the moved graphic in the event most of the time, but Complete also arrives without it, so
+        // fall back to the graphic this page staged and read the geometry Sketch moved it to off the rendered copy.
+        Graphic? moved = evt.Graphics?.FirstOrDefault();
+
+        if (moved is null && _stagedGraphic is not null)
+        {
+            Geometry? rendered = await _stagedGraphic.GetGeometry();
+
+            if (rendered is not null)
+            {
+                await _stagedGraphic.SetGeometry(rendered);
+            }
+
+            moved = _stagedGraphic;
+        }
+
+        if (moved is null)
+        {
+            // A non-aborted Complete that arrives without any graphic still has to clear whatever was staged.
+            await ClearStagedGraphics();
+            return;
+        }
 
         try
         {
@@ -190,11 +224,18 @@
             {
                 _statusMessage = $"Edit rejected: {firstError.Error!.Message}";
             }
+            else if (!result.UpdateFeatureResults.Any())
+            {
+                // No error and no results means the layer did not take the edit, so do not report success.
+                _statusMessage = "The layer did not take the edit.";
+            }
             else
             {
-                _statusMessage = moved.Attributes.ContainsKey("OBJECTID")
-                    ? $"Moved OBJECTID {moved.Attributes["OBJECTID"]}."
-                    : "Moved.";
+                // The layer accepted the edit. It is the layer that decides where the feature ends up, so report the
+                // acceptance rather than claiming the feature moved.
+                _statusMessage = moved.Attributes.TryGetValue("OBJECTID", out object? objectId)
+                    ? $"Edit accepted for OBJECTID {objectId}."
+                    : "Edit accepted.";
             }
         }
         catch (Exception ex)
@@ -203,19 +244,35 @@
         }
         finally
         {
-            // Clean up the staging graphic and reload the feature layer so it shows the new geometry.
-            await _sketchLayer!.Remove(moved);
+            // Clean up the staging graphic and reload the feature layer.
+            await ClearStagedGraphics();
             await _featureLayer.Refresh();
+        }
+    }
+
+    // The staging layer serves one edit at a time, so nothing in it outlives that edit.
+    private async Task ClearStagedGraphics()
+    {
+        _stagedGraphic = null;
+
+        if (_sketchLayer is not null)
+        {
+            await _sketchLayer.RemoveAll();
         }
     }
 
     // Configure the SketchWidget to perform a Move update; all other options use their defaults.
     private readonly UpdateOptions _updateOptions = new(null, Tool: UpdateTool.Move);
 
+    // The symbol the staged copy is drawn with while it is being moved.
+    private readonly SimpleFillSymbol _stagingSymbol = new(new Outline(new MapColor("white"), 1),
+        new MapColor(255, 165, 0, 0.6));
+
     private MapView? _mapView;
     private FeatureLayer? _featureLayer;
     private GraphicsLayer? _sketchLayer;
     private SketchWidget? _sketchWidget;
+    private Graphic? _stagedGraphic;
 
     private bool _moveArmed;
     private bool _editing;

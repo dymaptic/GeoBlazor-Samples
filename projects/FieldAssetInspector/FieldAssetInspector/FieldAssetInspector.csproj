@@ -22,6 +22,11 @@
         <UserSecretsId>8fd6e776-4434-4649-b202-09b0c3b479f5</UserSecretsId>
     </PropertyGroup>
 
+    <!-- The MAUI Blazor WebView (AddMauiBlazorWebView) needs Android 6.0, API 23. -->
+    <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+        <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
     <!-- Workaround: WinUI XAML compiler generates XamlTypeInfo.g.cs that references
          MAUI TemplatedView.Children, which is error-obsolete (CS0619) in MAUI 10.
          This target patches the generated file before C# compilation.
