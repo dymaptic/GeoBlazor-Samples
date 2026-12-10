@@ -29,7 +29,12 @@
          source-ref build runs none of the static web asset endpoint fixes GeoBlazor ships. Those fixes drop
          GeoBlazor's ES modules from the MapStaticAssets import map and mark its content-hashed chunks as
          immutable; without them this repo's own samples pay the 1.9 MB import map and the per-visit chunk
-         revalidation. Import the same file the package imports. -->
+         revalidation. Import the same file the package imports.
+
+         No Exists() guard: a GeoBlazorProjectPath that points at a checkout without this file would
+         otherwise skip the import in silence and put the samples back on the 1.9 MB import map without a
+         word. A missing import fails the build with the path in the message instead, which is what the
+         removed StaticWebAssetEndpointExclusionPattern used to hide. -->
     <Import Project="$(GeoBlazorProjectPath)\build\dymaptic.GeoBlazor.StaticWebAssets.targets"
-            Condition="'$(UseProjectReferences)' == 'true' and Exists('$(GeoBlazorProjectPath)\build\dymaptic.GeoBlazor.StaticWebAssets.targets')" />
+            Condition="'$(UseProjectReferences)' == 'true'" />
 </Project>
