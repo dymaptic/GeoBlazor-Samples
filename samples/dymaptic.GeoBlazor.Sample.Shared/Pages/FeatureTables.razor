@@ -120,7 +120,6 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // SamplePage performs the GeoBlazor JavaScript handshake here.
         await base.OnAfterRenderAsync(firstRender);
 
         if (_waiterRegistered || _featureTable is null)

@@ -5,8 +5,8 @@ using Microsoft.JSInterop;
 namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 
 /// <summary>
-///     Base class for a page that renders a GeoBlazor map or scene. It performs the GeoBlazor JavaScript handshake the
-///     first time such a page renders, which is what keeps the core module out of pages that show no map.
+///     Base class for a page that renders a GeoBlazor map or scene. It performs the GeoBlazor JavaScript handshake,
+///     which is what keeps the core module out of pages that show no map.
 /// </summary>
 /// <remarks>
 ///     A derived page that overrides <see cref="ComponentBase.OnAfterRenderAsync" /> must call the base implementation,
@@ -25,11 +25,17 @@ public abstract class GeoBlazorMapPage : ComponentBase
     public required IJSRuntime JavaScriptRuntime { get; set; }
 
     /// <summary>
-    ///     Gets the core module and installs the request interceptors once the circuit is interactive and before this
-    ///     page renders, so the map's first layer request already goes through them.
-    ///     <see cref="RendererInfo" />.<see cref="RendererInfo.IsInteractive" /> is false while the page is
-    ///     prerendering, where JavaScript interop is not available.
+    ///     Starts the handshake once the circuit is interactive, before this page's subtree renders. Interop is not
+    ///     available while prerendering, where <see cref="RendererInfo" />.<see cref="RendererInfo.IsInteractive" />
+    ///     is false.
     /// </summary>
+    /// <remarks>
+    ///     The handshake does not have to be awaited before rendering to land ahead of the map's first layer request:
+    ///     a view builds in a later <see cref="ComponentBase.OnAfterRenderAsync" /> pass than this page's own, and it
+    ///     waits on the same cached core module, whose import this method starts first. Awaiting it here instead would
+    ///     hold the whole page render until the module arrives, and blocks the map element from appearing at all when
+    ///     that import is slow.
+    /// </remarks>
     protected override void OnParametersSet()
     {
         base.OnParametersSet();

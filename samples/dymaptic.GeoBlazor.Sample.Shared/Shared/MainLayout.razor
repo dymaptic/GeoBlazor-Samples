@@ -1,4 +1,4 @@
-@inherits LayoutComponentBase
+﻿@inherits LayoutComponentBase
 @implements IDisposable
 
 <PageTitle>GeoBlazor Samples</PageTitle>
@@ -98,8 +98,8 @@
             Configuration["GeoBlazor:Theme"] = isDarkMode ? "Dark" : "Light";
 
             // The request interceptors that route WFS, WMS, and other CORS-blocked requests through the host's
-            // /proxy endpoint are installed by SamplePage, before a map page builds its view. Loading them here
-            // would pull the whole GeoBlazor core module into every page, including map-less ones.
+            // /proxy endpoint are installed by GeoBlazorMapPage, before a map page builds its view. Loading them
+            // here would pull the whole GeoBlazor core module into every page, including map-less ones.
             StateHasChanged();
         }
     }

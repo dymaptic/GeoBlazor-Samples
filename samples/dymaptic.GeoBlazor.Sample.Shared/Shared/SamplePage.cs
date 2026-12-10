@@ -8,7 +8,7 @@ namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 /// </summary>
 /// <remarks>
 ///     A derived page that overrides <see cref="ComponentBase.OnAfterRenderAsync" /> must call the base implementation,
-///     otherwise the handshake never completes.
+///     otherwise the handshake in <see cref="GeoBlazorMapPage" /> never completes.
 /// </remarks>
 public abstract class SamplePage : GeoBlazorMapPage
 {
