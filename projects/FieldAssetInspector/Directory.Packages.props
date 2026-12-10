@@ -8,9 +8,9 @@
         <PackageVersion Include="dymaptic.GeoBlazor" Version="*" />
         <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="10.0.1" />
         <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.1" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
     </ItemGroup>
 </Project>
