@@ -84,13 +84,13 @@ public partial class NavMenu
             StateHasChanged();
         }
     }
-    
+
     protected void OnSearchFilter(string searchText)
     {
         _searchText = searchText;
         CollapseNavMenu = false;
     }
-    
+
     protected void OnFullSearch(string searchText)
     {
         if (FilteredPages.Count() == 1)
@@ -104,7 +104,7 @@ public partial class NavMenu
     {
         CollapseNavMenu = !CollapseNavMenu;
     }
-    
+
     protected void ToggleGlobalNavMenu()
     {
         CollapseGlobalNavMenu = !CollapseGlobalNavMenu;
@@ -132,7 +132,7 @@ public partial class NavMenu
     protected bool CollapseGlobalNavMenu { get; set; } = true;
     protected ElementReference? Navbar { get; set; }
     private string _searchText = string.Empty;
-    
+
     public virtual PageLink[] Pages =>
     [
         new("", "Home", "oi-home"),
