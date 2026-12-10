@@ -112,8 +112,8 @@
             Include = [_featureLayer]
         };
         ViewHitTestResult hit = (await _mapView.HitTest(evt, options))!;
-        // Only the editable layer's own features can be moved. Checking the layer as well as filtering the hit test
-        // keeps a basemap feature under the cursor, which has no geometry to move, from ever being staged.
+        // Only the editable layer's own features can be moved, so require the hit to name that layer. The geometry
+        // check guards the staging step, which needs a geometry to place in the sketch layer.
         Graphic? graphic = hit.Results.OfType<GraphicHit>()
             .FirstOrDefault(h => h.LayerId == _featureLayer.Id && h.Graphic.Geometry is not null)?.Graphic;
 
@@ -231,9 +231,11 @@
             }
             else
             {
+                // The layer accepted the edit. It is the layer that decides where the feature ends up, so report the
+                // acceptance rather than claiming the feature moved.
                 _statusMessage = moved.Attributes.TryGetValue("OBJECTID", out object? objectId)
-                    ? $"Moved OBJECTID {objectId}."
-                    : "Moved.";
+                    ? $"Edit accepted for OBJECTID {objectId}."
+                    : "Edit accepted.";
             }
         }
         catch (Exception ex)
