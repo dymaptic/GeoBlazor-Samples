@@ -2,7 +2,15 @@ using Microsoft.AspNetCore.Components;
 
 namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 
-public abstract class SamplePage: ComponentBase
+/// <summary>
+///     Base class for the page of a sample that is listed in the nav menu. It registers the page with the layout and
+///     inherits the GeoBlazor JavaScript handshake from <see cref="GeoBlazorMapPage" />.
+/// </summary>
+/// <remarks>
+///     A derived page that overrides <see cref="ComponentBase.OnAfterRenderAsync" /> must call the base implementation,
+///     otherwise the handshake in <see cref="GeoBlazorMapPage" /> never completes.
+/// </remarks>
+public abstract class SamplePage : GeoBlazorMapPage
 {
     [Inject]
     public required LayoutService LayoutService { get; set; }

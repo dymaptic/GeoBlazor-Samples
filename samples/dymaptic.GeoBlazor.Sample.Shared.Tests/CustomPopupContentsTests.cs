@@ -162,6 +162,8 @@ public class CustomPopupContentsTests
             NavigationManager = null!;
             QueryService = null!;
             JsRuntime = null!;
+            JavaScriptRuntime = null!;
+            JsModuleManager = null!;
         }
 
         public List<Query> Queries { get; } = [];
