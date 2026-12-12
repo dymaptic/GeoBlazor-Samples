@@ -43,7 +43,7 @@ In an existing checkout, run `git submodule update --init --recursive` from the 
 
 ### Building the solution
 
-`samples.slnx` holds the sample apps, including the .NET MAUI head `dymaptic.GeoBlazor.Sample.Maui`. Building the whole solution therefore needs the MAUI workloads for the host platform: `dotnet workload install maui-android maui-ios maui-maccatalyst` on a Mac, where that head also targets iOS and Mac Catalyst. Without them the only failure is that head, at restore, with `NETSDK1147` naming the missing workload. The two GitHub workflows never build the solution; they build the deployed Web App host and ShipmentTracker, so a missing MAUI workload does not affect CI.
+`samples.slnx` holds the sample apps, including the .NET MAUI head `dymaptic.GeoBlazor.Sample.Maui`. Building the whole solution therefore needs the MAUI workloads for the host platform. On a Mac, where that head also targets iOS and Mac Catalyst, run `dotnet workload install maui-android maui-ios maui-maccatalyst`; on Windows, where it adds `net11.0-windows10.0.19041.0`, run `dotnet workload install maui-android maui-windows`. Without them the only failure is that head, at restore, with `NETSDK1147` naming the missing workload. The two GitHub workflows never build the solution; they build the deployed Web App host and ShipmentTracker, so a missing MAUI workload does not affect CI.
 
 ### Using the NuGet Package (Default)
 
@@ -84,7 +84,7 @@ Passing `/p:UseProjectReferences=true` on the command line only affects that bui
 
 Reload the solution afterwards. This applies to plain `dotnet build` too, so the command-line flags above become unnecessary.
 
-The switch covers the apps under `samples/` only. Every app under `projects/` references the `dymaptic.GeoBlazor` package directly and has no `UseProjectReferences` branch, so those builds always consume a package and need the published one or a pack in `geoblazor_local` (see "Testing a Pre-Release Package").
+Only the apps under `samples/` branch on `UseProjectReferences` to choose between a project reference and the package. Every app under `projects/` references the `dymaptic.GeoBlazor` package directly with no such branch, so those builds always consume a package and need the published one or a pack in `geoblazor_local` (see "Testing a Pre-Release Package"). `Directory.Build.props` still reads the property for every project that inherits it, to set `ArtifactsPath` and import the library's static web asset targets, which is why turning it on repo-wide does no harm.
 
 #### When restore can't find `dymaptic.GeoBlazor`
 
