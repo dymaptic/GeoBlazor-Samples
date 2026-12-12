@@ -54,11 +54,17 @@ Via Uno Platform + MAUI Embedding:
 ## Prerequisites
 
 - .NET 10.0 SDK
+- The MAUI workloads for each target platform you build: `maui-ios`, `maui-maccatalyst`, and `maui-android` (the .NET MAUI packs for the iOS, macOS, and Android targets), installed with `dotnet workload install maui-ios maui-maccatalyst maui-android` (on Windows, add `maui-windows` for the WinAppSDK target). Without them the build stops at restore with `NETSDK1147`, naming the workload it wants, for example `the following workloads must be installed: maui-ios`.
+- Xcode with an iOS SDK for the iOS and Mac Catalyst targets, and the Android SDK for the Android target.
 - Uno Platform SDK (`Uno.Sdk 6.5.31` — defined in `global.json`)
 - An **ArcGIS API key** ([get one free](https://developers.arcgis.com/sign-up/))
 - Optionally, a free **GeoBlazor registration key** ([geoblazor.com/keys](https://geoblazor.com/keys)); GeoBlazor works without one
 
+> **Not built in CI.** FieldAssetInspector is a standalone solution, `FieldAssetInspector.sln`, that is deliberately left out of the repository's `samples.slnx` and out of both GitHub workflows. Two of its target frameworks, iOS and Mac Catalyst, need the MAUI workloads plus Xcode, so no Linux runner can build the project as a whole. Build it locally, as below, rather than expecting the sample build to cover it.
+
 > **Target framework.** This is the one sample still on `net10.0` while the rest of the repository targets `net11.0`. The pinned `Uno.Sdk` decides which target frameworks are legal, and no Uno Platform release before `Uno.Sdk 7.0` accepts a `net11.0` target. Uno 7 also renames the `MauiEmbedding` feature to `MauiNativeEmbedding` and changes which embedding packages it selects, so the move needs that migration worked through on a machine with the MAUI and Uno workloads before the target frameworks can be raised.
+
+> **Package.** `FieldAssetInspector.Razor` references the merged `dymaptic.GeoBlazor` V5 package with a floating version. Until that package reaches nuget.org, pack it into the repository's `geoblazor_local` feed first (the command is in the repository README); otherwise restore reports `NU1101: Unable to find package dymaptic.GeoBlazor`.
 
 ## Configuration
 
@@ -74,7 +80,11 @@ Or use .NET user secrets for local development.
 
 ## Build & Run
 
+Install the MAUI workloads once per machine, then build the target you want:
+
 ```bash
+dotnet workload install maui-ios maui-maccatalyst maui-android
+
 cd projects/FieldAssetInspector
 
 # Windows (WinAppSDK)

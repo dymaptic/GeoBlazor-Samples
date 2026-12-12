@@ -41,6 +41,10 @@ git clone --branch v5.0 --recurse-submodules https://github.com/dymaptic/GeoBlaz
 
 In an existing checkout, run `git submodule update --init --recursive` from the repository root. This checks out the revision ShipmentTracker references under `projects/dymaptic.Blazor.StateManagement`.
 
+### Building the solution
+
+`samples.slnx` holds the sample apps, including the .NET MAUI head `dymaptic.GeoBlazor.Sample.Maui`. Building the whole solution therefore needs the MAUI workloads for the host platform. On a Mac, where that head also targets iOS and Mac Catalyst, run `dotnet workload install maui-android maui-ios maui-maccatalyst`; on Windows, where it adds `net11.0-windows10.0.19041.0`, run `dotnet workload install maui-android maui-windows`. Without them the only failure is that head, at restore, with `NETSDK1147` naming the missing workload. The two GitHub workflows never build the solution; they build the deployed Web App host and ShipmentTracker, so a missing MAUI workload does not affect CI.
+
 ### Using the NuGet Package (Default)
 
 By default, samples reference the latest `dymaptic.GeoBlazor` NuGet package (`Version="*"`).
@@ -80,6 +84,8 @@ Passing `/p:UseProjectReferences=true` on the command line only affects that bui
 
 Reload the solution afterwards. This applies to plain `dotnet build` too, so the command-line flags above become unnecessary.
 
+Only the apps under `samples/` branch on `UseProjectReferences` to choose between a project reference and the package. Every app under `projects/` references the `dymaptic.GeoBlazor` package directly with no such branch, so those builds always consume a package and need the published one or a pack in `geoblazor_local` (see "Testing a Pre-Release Package"). `Directory.Build.props` still reads the property for every project that inherits it, to set `ArtifactsPath` and import the library's static web asset targets, which is why turning it on repo-wide does no harm.
+
 #### When restore can't find `dymaptic.GeoBlazor`
 
 By default the samples reference the merged `dymaptic.GeoBlazor` package with `Version="*"`. Until that package is published to nuget.org, or packed into `geoblazor_local`, restore fails with `Unable to find package dymaptic.GeoBlazor`. The IDE then reports follow-on errors, such as a missing `obj\...\GeneratedMSBuildEditorConfig.editorconfig`, because the design-time build never ran. To fix this, add the `local.props` above so the samples build against the sibling GeoBlazor source instead. You can then run a sample normally, for example:
@@ -93,7 +99,14 @@ The first build compiles the library and its JavaScript too, so expect it to tak
 
 ### Testing a Pre-Release Package
 
-`nuget.config` includes a `geoblazor_local` feed at `./geoblazor_local`. Pack the library into that folder to build the samples against a package that is not on nuget.org yet.
+`nuget.config` includes a `geoblazor_local` feed at `./geoblazor_local`. Pack the library into that folder to build the samples against a package that is not on nuget.org yet:
+
+```bash
+# from the GeoBlazor repository
+dotnet pack src/dymaptic.GeoBlazor/dymaptic.GeoBlazor.csproj -c Release -o ../GeoBlazor-Samples/geoblazor_local
+```
+
+This is the only route for the apps under `projects/`, which have no project-reference switch.
 
 ## Configuration
 
