@@ -16,7 +16,7 @@ The client runs WebAssembly with SIMD at the .NET default, so the browser needs 
 
 ## Configuration
 
-The landing page is `@rendermode InteractiveAuto`, so it runs in two places and each reads its own configuration. Set the key in both unless you only need to look at the first load.
+The landing page is `@rendermode InteractiveAuto`, so it runs in two places and each reads its own configuration. Configure `ArcGISApiKey` for both lanes.
 
 | Lane | Where `ArcGISApiKey` goes |
 |---|---|
