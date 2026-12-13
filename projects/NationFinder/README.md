@@ -12,6 +12,15 @@ dotnet build NationFinder/NationFinder.csproj
 dotnet run --project NationFinder/NationFinder.csproj
 ```
 
-The client runs WebAssembly with SIMD at the .NET default, so the browser needs WebAssembly SIMD support, which every current evergreen browser has. `NationFinder.Client.csproj` used to set `WasmEnableSIMD` to `false`, and that setting forced a native relink of the runtime, which is what made the `wasm-tools` workload a build requirement.
+The client runs WebAssembly with SIMD at the .NET default, so the browser needs WebAssembly SIMD support, which every current evergreen browser has.
 
-Set an ArcGIS API key before running the app: as `ArcGISApiKey` in `NationFinder/appsettings.Development.json`, in user secrets (`dotnet user-secrets set "ArcGISApiKey" "..." --project NationFinder`), or in an environment variable of the same name. Without a key the World Imagery basemap fails to load with `Invalid token` and the map draws no tiles.
+## Configuration
+
+The landing page is `@rendermode InteractiveAuto`, so it runs in two places and each reads its own configuration. Set the key in both unless you only need to look at the first load.
+
+| Lane | Where `ArcGISApiKey` goes |
+|---|---|
+| Server, the first render, and the render server | `NationFinder/appsettings.Development.json`, user secrets (`dotnet user-secrets set "ArcGISApiKey" "..." --project NationFinder`), or an environment variable |
+| WebAssembly, once the client bundle takes over | `NationFinder.Client/wwwroot/appsettings.json` |
+
+Without a key the World Imagery basemap fails to load with `Invalid token` and the map draws no tiles.
