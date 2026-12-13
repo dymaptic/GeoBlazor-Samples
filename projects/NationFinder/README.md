@@ -14,4 +14,4 @@ dotnet run --project NationFinder/NationFinder.csproj
 
 The client runs WebAssembly with SIMD at the .NET default, so the browser needs WebAssembly SIMD support, which every current evergreen browser has. `NationFinder.Client.csproj` used to set `WasmEnableSIMD` to `false`, and that setting forced a native relink of the runtime, which is what made the `wasm-tools` workload a build requirement.
 
-Set an ArcGIS API key as `ArcGISApiKey` in `NationFinder/appsettings.Development.json` (or in an environment variable of the same name) before running the app. Without a key the World Imagery basemap fails to load with `Invalid token` and the map draws no tiles.
+Set an ArcGIS API key before running the app: as `ArcGISApiKey` in `NationFinder/appsettings.Development.json`, in user secrets (`dotnet user-secrets set "ArcGISApiKey" "..." --project NationFinder`), or in an environment variable of the same name. Without a key the World Imagery basemap fails to load with `Invalid token` and the map draws no tiles.
