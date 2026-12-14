@@ -48,9 +48,9 @@
                 @* Neither calcite-radio-button-group nor calcite-select is registered by the GeoBlazor bundle, so these
                    are plain radio inputs and select elements. The ArcGIS widget classes give them the panel's look, and
                    Blazor reads their values directly instead of through JavaScript. *@
-                <span class="esri-feature-form__label">Order by visits</span>
+                <span id="order-direction-label" class="esri-feature-form__label">Order by visits</span>
                 <div id="orderDirectionSelection" class="order-direction" role="radiogroup"
-                     aria-label="Order by visits">
+                     aria-labelledby="order-direction-label">
                     <label class="order-direction-option">
                         <input type="radio" name="orderDirection" value="DESC"
                                checked="@(_orderDirection == Descending)"
@@ -123,7 +123,7 @@
                             <calcite-list-item label="@result.Attributes["Park"]"
                                                selection-mode="none"
                                                value="@i"
-                                               description="@($"Total visitors: {result.Attributes[_orderByFieldSelected!]}\nState: {result.Attributes["State"]}")"
+                                               description="@($"Total visitors: {result.Attributes[_orderByFieldSelected]}\nState: {result.Attributes["State"]}")"
                                                @onclick="@(() => OnParkResultClicked(index))" />
                         }
                     </div>
@@ -176,8 +176,7 @@
         _clearQueryBtnAppearance = "outline";
         _queryParksBtnAppearance = "solid";
         _orderByFieldSelected = _timeRange;
-        _orderDirectionSelected = _orderDirection;
-        string[] orderByField = [$"{_orderByFieldSelected} {_orderDirectionSelected}"];
+        string[] orderByField = [$"{_orderByFieldSelected} {_orderDirection}"];
         var query = new TopFeaturesQuery
         {
             TopFilter = new TopFilter(["State"], orderByField, _topCount),
@@ -225,19 +224,18 @@
         _timeRange = e.Value?.ToString() ?? TotalRange;
     }
 
+    private const string Descending = "DESC";
+    private const string Ascending = "ASC";
+    private const string TotalRange = "TOTAL";
+
     private MapView? _mapView;
     private FeatureLayer? _featureLayer;
     private FeatureLayerView? _layerView;
     private string _queryParksBtnAppearance = "solid";
     private string _clearQueryBtnAppearance = "outline";
-    private const string Descending = "DESC";
-    private const string Ascending = "ASC";
-    private const string TotalRange = "TOTAL";
-
-    private string? _orderDirectionSelected = Descending;
-    private string? _orderByFieldSelected = TotalRange;
-    private FeatureSet? _results;
+    private string _orderByFieldSelected = TotalRange;
     private string _orderDirection = Descending;
     private string _timeRange = TotalRange;
+    private FeatureSet? _results;
     private int _topCount = 1;
 }

@@ -37,10 +37,9 @@
             <h5 id="land-type-subheader">Select land type:</h5>
             @* The GeoBlazor bundle registers only the Calcite components that ArcGIS's own widgets import, and the
                radio-button pair is not among them, so calcite-radio-button-group renders nothing here. These are plain
-               radio inputs in a labelled group: the same five choices and the same single-selection behaviour, styled
-               with the ArcGIS widget classes the rest of this page already uses. *@
+               radio inputs in a labeled group: the same five choices and the same single-selection behavior. *@
             <div id="landCoverTypeSelect" class="land-cover-types" role="radiogroup"
-                 aria-label="Select land type">
+                 aria-labelledby="land-type-subheader">
                 @foreach (LandType landType in _landTypes)
                 {
                     <label class="land-cover-type">
@@ -97,7 +96,7 @@
         if (createEvent.Layer?.Id == _layer?.Id)
         {
             await UpdateSpatialReference(new ChangeEventArgs{Value = "102003"});
-            await UpdateLandCoverType("forests");
+            await UpdateLandCoverType(_selectedLandType);
         }
     }
 

@@ -49,7 +49,8 @@
     </label>
     @* calcite-slider is one of the Calcite components the GeoBlazor bundle does not register, so the stretch control
        is plain range inputs: a minimum and a maximum thumb in meters for MinMax, and a single thumb over one to three
-       standard deviations, which is the same range Esri's own sample offers. *@
+       standard deviations, which is the same range Esri's own sample offers. Each thumb's bound is the other thumb's
+       current value, so the two cannot cross and the readout can never disagree with the track. *@
     @if (_stretchType == RasterStretchType.StandardDeviation)
     {
         <div class="stretch-slider-row">
@@ -68,7 +69,7 @@
                 Minimum: <span class="slider-value">@_minimumValue m</span>
             </span>
             <input type="range" aria-label="Minimum stretch value in meters"
-                   min="@MinMaxMinimum" max="@MinMaxMaximum" step="@MinMaxStep"
+                   min="@MinMaxMinimum" max="@_maximumValue" step="@MinMaxStep"
                    value="@_minimumValue" @onchange="OnMinimumChanged" />
         </div>
         <div class="stretch-slider-row">
@@ -76,12 +77,14 @@
                 Maximum: <span class="slider-value">@_maximumValue m</span>
             </span>
             <input type="range" aria-label="Maximum stretch value in meters"
-                   min="@MinMaxMinimum" max="@MinMaxMaximum" step="@MinMaxStep"
+                   min="@_minimumValue" max="@MinMaxMaximum" step="@MinMaxStep"
                    value="@_maximumValue" @onchange="OnMaximumChanged" />
         </div>
     }
-    <input type="checkbox" class="form-check-input" checked @onchange="ToggleBlendMode" />
-    <label>Toggle blendMode</label>
+    <label>
+        <input type="checkbox" class="form-check-input" checked @onchange="ToggleBlendMode" />
+        Toggle blendMode
+    </label>
 </div>
 
 
@@ -101,7 +104,7 @@
         "using a destination-in blend mode. A LayerListWidget in the upper-right corner lets the user expand the " +
         "elevation layer and reveal a stretch-rendering panel containing a stretch-type dropdown (Min-Max or Standard " +
         "Deviation), range inputs that adjust the active stretch values in meters or standard deviations, " +
-        "and a checkbox that toggles the GroupLayer's blend mode between DestinationIn and Normal. The stretch " +
+        "and a checkbox that toggles the elevation layer's blend mode between DestinationIn and Normal. The stretch " +
         "controls are plain range inputs rather than GeoBlazor's SliderWidget, because ArcGIS widget components placed " +
         "inside the map's DOM relocate themselves into the view's floating UI corners. A BasemapToggleWidget " +
         "in the lower-left switches between light-gray and dark-gray basemaps. The sample is intended to demonstrate " +
@@ -123,8 +126,8 @@
 
     private async Task UpdateRenderer()
     {
-        // Only the values the slider sets are sent. RasterBandStatistics omits a null Avg or Stddev, so ArcGIS keeps
-        // the band statistics the service reports for everything the slider does not control.
+        // MinMax needs only the two endpoints, so the rest of the band statistics stay unset and ArcGIS keeps the
+        // values the service reports for them; standard deviation needs only the deviation count and no statistics.
         RasterStretchRenderer newRenderer;
         switch (_stretchType)
         {
@@ -204,10 +207,9 @@
         }
     }
 
-    // Stretch ranges match Esri's ArcGIS Maps SDK sample: MinMax runs over meters, standard deviation over
-    // one to three deviations. The starting MinMax pair comes from the statistics the renderer is created with.
-    // The MinMax step is one meter so the thumb and the readout always agree; Esri's ten-meter step was a
-    // property of the Calcite slider's tick marks, not of the stretch.
+    // Stretch ranges match Esri's ArcGIS Maps SDK sample: MinMax runs over meters, standard deviation over one to
+    // three deviations. The starting MinMax pair is the band range the renderer is created with. The step is one
+    // meter so the readout and the track always agree.
     private const double MinMaxMinimum = 0;
     private const double MinMaxMaximum = 5000;
     private const double MinMaxStep = 1;
