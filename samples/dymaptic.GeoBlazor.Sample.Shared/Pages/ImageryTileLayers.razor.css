@@ -2,10 +2,37 @@
     margin: 0.5rem 0;
 }
 
-calcite-label span {
+#projectionDiv b {
     cursor: pointer;
 }
 
-#projectionDiv b {
+/* The land-cover choices are plain radio inputs, so the page styles the rows itself. A bare radio
+   input inside an ArcGIS view is absolutely positioned and its label text stacks beneath it, so both
+   are put back in flow here. */
+.land-cover-types {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+}
+
+.land-cover-type {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    text-align: start;
+    white-space: nowrap;
+}
+
+.land-cover-type span {
     cursor: pointer;
+}
+
+.land-cover-types .land-cover-type input[type='radio'] {
+    position: static;
+    flex: 0 0 auto;
+    margin: 0;
+    accent-color: #0079c1;
 }

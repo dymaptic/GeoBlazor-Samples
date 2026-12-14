@@ -35,41 +35,22 @@
                 Land cover types - 2016
             </h4>
             <h5 id="land-type-subheader">Select land type:</h5>
-            <div class="esri-widget">
-                <calcite-label>
-                    <calcite-radio-button-group name="Select land type" layout="vertical"
-                                                id="landCoverTypeSelect" scale="s">
-                        <calcite-label layout="inline" 
-                                       @onclick="@(e => UpdateLandCoverType("forests"))">
-                            <calcite-radio-button id="forests"
-                                                  value="forests"
-                                                  checked>
-                            </calcite-radio-button>
-                            <span>Forested Areas</span>
-                        </calcite-label>
-                        <calcite-label layout="inline" @onclick="@(e => UpdateLandCoverType("developed"))">
-                            <calcite-radio-button value="developed">
-                            </calcite-radio-button>
-                            <span>Developed Areas</span>
-                        </calcite-label>
-                        <calcite-label layout="inline" @onclick="@(e => UpdateLandCoverType("crops"))">
-                            <calcite-radio-button value="crops">
-                            </calcite-radio-button>
-                            <span>Cultivated Areas</span>
-                        </calcite-label>
-                        <calcite-label layout="inline" @onclick="@(e => UpdateLandCoverType("hay"))">
-                            <calcite-radio-button value="hay">
-                            </calcite-radio-button>
-                            <span>Hay/Pasture Areas</span>
-                        </calcite-label>
-                        <calcite-label layout="inline" @onclick="@(e => UpdateLandCoverType("wetlands"))">
-                            <calcite-radio-button value="wetlands">
-                            </calcite-radio-button>
-                            <span>Wetlands</span>
-                        </calcite-label>
-                    </calcite-radio-button-group>
-                </calcite-label>
-
+            @* The GeoBlazor bundle registers only the Calcite components that ArcGIS's own widgets import, and the
+               radio-button pair is not among them, so calcite-radio-button-group renders nothing here. These are plain
+               radio inputs in a labeled group: the same five choices and the same single-selection behavior. *@
+            <div id="landCoverTypeSelect" class="land-cover-types" role="radiogroup"
+                 aria-labelledby="land-type-subheader">
+                @foreach (LandType landType in _landTypes)
+                {
+                    <label class="land-cover-type">
+                        <input type="radio"
+                               name="landCoverType"
+                               value="@landType.Name"
+                               checked="@(_selectedLandType == landType.Name)"
+                               @onchange="@(() => UpdateLandCoverType(landType.Name))" />
+                        <span>@landType.Label</span>
+                    </label>
+                }
             </div>
             <div id="projectionDiv" class="esri-widget">
                 <p><b>Change view's projection:</b></p>
@@ -101,7 +82,7 @@
         "rendered initially in the Albers Equal Area projection. The custom basemap is a FeatureLayer of US " +
         "states drawn as dark-gray polygons with a soft drop-shadow effect, and on top of it the NLCD 2016 " +
         "Land Cover ImageryTileLayer paints raster land-cover tiles. In the upper-right corner of the map a " +
-        "CustomOverlay panel titled Land cover types - 2016 contains a vertical Calcite radio-button group " +
+        "CustomOverlay panel titled Land cover types - 2016 contains a vertical radio-button group " +
         "with five options (Forested Areas, Developed Areas, Cultivated Areas, Hay/Pasture Areas, Wetlands) " +
         "and a Change view's projection dropdown listing Albers Equal Area, Web Mercator, and WGS 84. " +
         "Selecting a land-cover type rebuilds a UniqueValueRenderer in C# (one UniqueValueInfo per NLCD_Land " +
@@ -115,7 +96,7 @@
         if (createEvent.Layer?.Id == _layer?.Id)
         {
             await UpdateSpatialReference(new ChangeEventArgs{Value = "102003"});
-            await UpdateLandCoverType("forests");
+            await UpdateLandCoverType(_selectedLandType);
         }
     }
 
@@ -128,6 +109,8 @@
 
     private async Task UpdateLandCoverType(string type)
     {
+        _selectedLandType = type;
+
         if (_layer is null || _layer.Loaded != true)
         {
             return;
@@ -153,25 +136,28 @@
     private ImageryTileLayer? _layer;
     private FeatureLayer? _states;
     private MapView? _mapView;
+    private const string DefaultLandCoverType = "forests";
+
+    private string _selectedLandType = DefaultLandCoverType;
     
     private readonly LandType[] _landTypes =
     [
-        new("forests", 
+        new("forests", "Forested Areas",
             ["Deciduous Forest", "Evergreen Forest", "Mixed Forest"], 
             ["#006622", "#006622", "#006622", "#006622"]),
-        new("developed", 
+        new("developed", "Developed Areas",
             ["Developed, Open Space", "Developed, Low Intensity", "Developed, Medium Intensity", "Developed, High Intensity"], 
             ["#E5D0DD", "#E08B88", "#FF0000", "#A70000"]),
-        new("crops", 
+        new("crops", "Cultivated Areas",
             ["Cultivated Crops"], 
             ["#A56400"]),
-        new("hay", 
+        new("hay", "Hay/Pasture Areas",
             ["Hay/Pasture"], 
             ["#D3F40E"]),
-        new("wetlands", 
+        new("wetlands", "Wetlands",
             ["Woody Wetlands", "Emergent Herbaceuous Wetlands"], 
             ["#0073e6", "#0073e6"])
     ];
     
-    private record LandType(string Name, string[] Categories, string[] Colors);
+    private record LandType(string Name, string Label, string[] Categories, string[] Colors);
 }
