@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\dymaptic.GeoBlazor.Sample.Server\dymaptic.GeoBlazor.Sample.Server.csproj" />
         <ProjectReference Include="..\dymaptic.GeoBlazor.Sample.Shared\dymaptic.GeoBlazor.Sample.Shared.csproj" />
     </ItemGroup>
 </Project>
