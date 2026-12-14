@@ -19,7 +19,14 @@ public sealed class SampleProxyOptions
     ///     The upstream host names the proxy may reach, matched exactly and ignoring case. A sample page that names a
     ///     host missing from this list fails with 403 until the host is added.
     /// </summary>
-    public string[] AllowedHosts { get; set; } = [];
+    /// <remarks>
+    ///     The default is the set of hosts the sample pages name, so a host needs no configuration to work. The
+    ///     samples' build pipeline rewrites <c>appsettings.json</c> from scratch on every deploy, so a list that lived
+    ///     only in that file would silently empty itself in production; override this in configuration only when a
+    ///     deployment needs a narrower set. Add a host here when a new sample page reaches a new service, and run the
+    ///     page with <see cref="Enforce" /> off to discover the names.
+    /// </remarks>
+    public string[] AllowedHosts { get; set; } = [.. defaultAllowedHosts];
 
     /// <summary>
     ///     Whether the allow list and the response checks are enforced. Setting this to <see langword="false" /> turns
@@ -37,4 +44,21 @@ public sealed class SampleProxyOptions
     ///     The length of the fixed rate-limit window, in seconds.
     /// </summary>
     public int WindowSeconds { get; set; } = 60;
+
+    /// <summary>
+    ///     Every host the sample pages reach through the proxy: the WFS, WMS, WMTS, WCS, and OGC API Features services,
+    ///     the USGS GeoJSON feeds, and the French address lookup.
+    /// </summary>
+    private static readonly string[] defaultAllowedHosts =
+    [
+        "dservices1.arcgis.com",
+        "earthquake.usgs.gov",
+        "www.ign.es",
+        "ows.terrestris.de",
+        "data.gns.cri.nz",
+        "api-features.hidrografico.pt",
+        "geoportal.statistics.gov.uk",
+        "api-adresse.data.gouv.fr",
+        "ogcapi.hidrografico.pt"
+    ];
 }
