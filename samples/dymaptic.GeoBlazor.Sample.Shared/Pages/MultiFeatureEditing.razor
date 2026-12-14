@@ -70,16 +70,27 @@
 
         _layerAdded = true;
 
-        // The layer is built in code so its fields and in-memory features travel together. The sites are not
-        // stored anywhere, so the edit lives only until the page reloads.
-        await _view!.AddLayer(new FeatureLayer(source: _sites.Select(s => s.ToGraphic()).ToList(),
-            fields: CreateFields(), outFields: ["*"], objectIdField: "OBJECTID",
-            geometryType: FeatureGeometryType.Point, title: LayerTitle));
+        try
+        {
+            // The layer is built in code so its fields and in-memory features travel together. The sites are not
+            // stored anywhere, so the edit lives only until the page reloads.
+            await _view!.AddLayer(new FeatureLayer(source: _sites.Select(s => s.ToGraphic()).ToList(),
+                fields: CreateFields(), outFields: ["*"], objectIdField: "OBJECTID",
+                geometryType: FeatureGeometryType.Point, title: LayerTitle));
+        }
+        catch
+        {
+            // A failed add leaves the page useful only if a later render can try again.
+            _layerAdded = false;
+
+            throw;
+        }
     }
 
-    // The FeatureInfo overload of EditorWidget.StartUpdateFeaturesWorkflow reaches JavaScript without its argument
-    // and calls the editor's method with no features, so the page starts the workflow through the editor element's
-    // own method instead. The Graphic-collection overload is not affected.
+    // The FeatureInfo overload of EditorWidget.StartUpdateFeaturesWorkflow passes its argument to JavaScript, but the
+    // wrapper there cannot recognize a FeatureInfo as the value to send and calls the editor's method with no feature
+    // at all. The page therefore starts the workflow through the editor element's own method. The Graphic-collection
+    // overload is not affected.
     private async Task EditSelectedSites()
     {
         await JsRuntime.InvokeVoidIfConnectedAsync("startMultiFeatureEdit", LayerTitle, _selectedNames);

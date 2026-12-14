@@ -72,8 +72,10 @@
 
     public override List<NavMenu.PageLink> PageLinks =>
     [
-        new("https://developers.arcgis.com/javascript/latest/sample-code/editing-groupedfeatureform/", "ArcGIS Maps SDK for JavaScript"),
-        new("https://www.arcgis.com/home/item.html?id=449887ea7d60429fbf6f0c67881f2758", "Building Damage Assessments")
+        new("https://developers.arcgis.com/javascript/latest/sample-code/editing-groupedfeatureform/",
+            "ArcGIS Maps SDK for JavaScript"),
+        new("https://www.arcgis.com/home/item.html?id=449887ea7d60429fbf6f0c67881f2758",
+            "Building Damage Assessments")
     ];
 
     public override string Description =>
@@ -157,7 +159,18 @@
         {
             _editFeature = results.Features[0];
             await _form!.SetFeature(_editFeature);
-            _highlightHandle = await ((FeatureLayerView)_featureLayer!.LayerView!).Highlight(_editFeature);
+
+            // ArcGIS reference-counts highlights, so the new handle has to be recorded before the old one is removed.
+            // An await between reading _highlightHandle and writing it lets a second selection overwrite the field and
+            // orphan the first handle, which leaves the earlier feature highlighted for the life of the page.
+            ResourceHandle? newHandle = await ((FeatureLayerView)_featureLayer!.LayerView!).Highlight(_editFeature);
+            ResourceHandle? oldHandle = _highlightHandle;
+            _highlightHandle = newHandle;
+            if (oldHandle is not null)
+            {
+                await oldHandle.Remove();
+            }
+
             ShowUpdate();
         }
     }
@@ -202,12 +215,13 @@
         {
             EditsResult editsResult = (await _featureLayer!.ApplyEdits(edits))!;
 
-            // The edit only updates features, so the result's AddFeatureResults is always empty. The updated feature
-            // comes back in UpdateFeatureResults, and re-selecting it refreshes the form and the highlight.
+            // The edit only updates features, so its results are in UpdateFeatureResults, never in AddFeatureResults.
+            // The feature is already selected, highlighted, and shown in the form, so a successful save needs no
+            // re-selection; only a rejected one needs to be reported.
             FeatureEditResult? updated = editsResult.UpdateFeatureResults?.FirstOrDefault();
-            if (updated?.ObjectId is not null)
+            if (updated?.Error is not null)
             {
-                await SelectFeature(updated.ObjectId);
+                Console.WriteLine($"The update was rejected: {updated.Error.Message}");
             }
         }
         catch (Exception ex)
