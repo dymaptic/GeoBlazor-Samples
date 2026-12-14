@@ -16,7 +16,9 @@
         <Basemap>
             <PortalItem PortalItemId="00c8181753cd4673810a1ede1f52a922" />
         </Basemap>
-        <FeatureLayer @ref="_featureLayer" OutFields="@(["*"])">
+        @* No OutFields: the hexagons' own attributes are never read, only the related records, which the
+           RelationshipQuery requests with their own field list. *@
+        <FeatureLayer @ref="_featureLayer">
             <PortalItem PortalItemId="7a301e848a7c4bfcaefdac4fe98a7f99" />
         </FeatureLayer>
     </Map>
@@ -105,7 +107,12 @@
     {
         if (_highlighted)
         {
-            await ((FeatureLayerView)_featureLayer!.LayerView!).SetFeatureEffect(null);
+            // ArcGIS animates a change of feature effect. Setting the effect to null drops the filter at once while
+            // the bloom fades out, so every feature glows for about a second. Keeping the bloom with a filter that
+            // matches nothing removes the highlight without that flash.
+            await ((FeatureLayerView)_featureLayer!.LayerView!).SetFeatureEffect(new FeatureEffect(
+                filter: new LayerFeatureFilter(Where: "1=0"),
+                includedEffect: HighlightEffect));
             _highlighted = false;
         }
 
@@ -117,7 +124,6 @@
         var query = new Query
         {
             Geometry = point,
-            OutFields = ["*"],
             SpatialRelationship = RestSpatialRelationship.Intersects,
             ReturnGeometry = false
         };
@@ -133,7 +139,7 @@
         // FeatureLayerView no longer exposes Highlight, so a feature effect marks the selected features instead
         await layerView.SetFeatureEffect(new FeatureEffect(
             filter: new LayerFeatureFilter(ObjectIds: objectIds),
-            includedEffect: "bloom(2, 1px, 0.1)"));
+            includedEffect: HighlightEffect));
         _highlighted = true;
 
         var relationshipQuery = new RelationshipQuery
@@ -146,6 +152,7 @@
         _relatedFeatures = await _featureLayer.QueryRelatedFeatures(relationshipQuery);
     }
 
+    private const string HighlightEffect = "bloom(2, 1px, 0.1)";
     private FeatureLayer? _featureLayer;
     private bool _highlighted;
     Dictionary<string, FeatureSet>? _relatedFeatures;

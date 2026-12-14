@@ -21,7 +21,7 @@
             <BasemapStyle Name="BasemapStyleName.ArcgisDarkGray" />
         </Basemap>
         <FeatureLayer @ref="_hurricaneLayer"
-                      OutFields="@(new[] { "*" })"
+                      OutFields="@(new[] { "NAME", "YEAR", "CAT", "WIND_KTS" })"
                       Url="https://sampleserver6.arcgisonline.com/arcgis/rest/services/Hurricanes/MapServer/1">
             <SimpleRenderer>
                 <SimpleLineSymbol Width="4" Color="@(new MapColor(128, 128, 128, 0.8))" />

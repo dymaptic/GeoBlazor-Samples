@@ -65,23 +65,16 @@
 
     private async Task OnLayerViewCreate(LayerViewCreateEvent createEvent)
     {
+        // The sublayer calls are independent, so they run together instead of one round trip after another.
         if (createEvent.Layer?.Id == _worldImagery?.Id && !_worldImageryPopupsDisabled)
         {
-            foreach (Sublayer sublayer in _worldImagery!.Sublayers!)
-            {
-                await sublayer.SetPopupEnabled(false);
-            }
-            
+            await Task.WhenAll(_worldImagery!.Sublayers!.Select(sublayer => sublayer.SetPopupEnabled(false)));
             _worldImageryPopupsDisabled = true;
         }
-        
+
         if (createEvent.Layer?.Id == _tileLayer?.Id && !_tilePopupsDisabled)
         {
-            foreach (Sublayer sublayer in _tileLayer!.Sublayers!)
-            {
-                await sublayer.SetPopupEnabled(false);
-            }
-            
+            await Task.WhenAll(_tileLayer!.Sublayers!.Select(sublayer => sublayer.SetPopupEnabled(false)));
             _tilePopupsDisabled = true;
         }
     }
@@ -95,7 +88,7 @@
             {
                 Geometry = _mapView!.Center,
                 ReturnGeometry = true,
-                OutFields = ["*"]
+                // No OutFields: the country is only drawn and zoomed to, never read.
             };
 
             await HighlightCountry(query);
@@ -108,7 +101,7 @@
         {
             Geometry = clickEvent.MapPoint,
             ReturnGeometry = true,
-            OutFields = ["*"]
+            // No OutFields: the country is only drawn and zoomed to, never read.
         };
 
         await HighlightCountry(query);

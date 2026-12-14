@@ -122,7 +122,7 @@
     /// <summary>
     /// Setting feature layer effect to highlight the selected hurricane
     /// </summary>
-    private void OnBookmarkClick(BookmarkSelectEvent eventArgs)
+    private async Task OnBookmarkClick(BookmarkSelectEvent eventArgs)
     {
         if (_layerView is null) return;
 
@@ -130,17 +130,18 @@
 
         var featureEffect = new FeatureEffect("grayscale(100%) opacity(30%)",
             filter: new LayerFeatureFilter(Where: $"Name = '{hurricaneName!.ToUpper()}'"));
-           
-        _ = _layerView.SetFeatureEffect(featureEffect);
+
+        // Awaited rather than discarded, so a failed call surfaces instead of vanishing.
+        await _layerView.SetFeatureEffect(featureEffect);
     }
 
     /// <summary>
     /// Clearing the feature layer effect
     /// </summary>
-    private void OnClearFilterClick()
+    private async Task OnClearFilterClick()
     {
         if (_layerView is null) return;
-        _ = _layerView.SetFeatureEffect(null);
+        await _layerView.SetFeatureEffect(null);
     }
     
     private MapView? _mapView;
