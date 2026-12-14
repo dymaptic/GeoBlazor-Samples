@@ -1,6 +1,5 @@
 ﻿@page "/query-top-features"
 @inherits SamplePage
-@inject IJSRuntime JsRuntime
 <PageTitle>Query Top Features</PageTitle>
 <h1>Query Top Features</h1>
 
@@ -46,42 +45,45 @@
                 Most or least visited parks by states
             </h5>
             <div id="content" style="padding: 5px">
-                <label>
-                    @* calcite-radio-group does not exist in the bundled Calcite. calcite-radio-button-group is the
-                       grouping element, and its name is what makes the two buttons mutually exclusive. *@
-                    <calcite-radio-button-group @ref="_orderDirectionGroup"
-                                               id="orderDirectionSelection"
-                                               name="orderDirection"
-                                               layout="horizontal"
-                                               scale="m">
-                        <calcite-label layout="inline">
-                            <calcite-radio-button value="DESC" checked></calcite-radio-button>
-                            Most visited
-                        </calcite-label>
-                        <calcite-label layout="inline">
-                            <calcite-radio-button value="ASC"></calcite-radio-button>
-                            Least visited
-                        </calcite-label>
-                    </calcite-radio-button-group>
-                </label>
-                <br /><br />
+                @* Neither calcite-radio-button-group nor calcite-select is registered by the GeoBlazor bundle, so these
+                   are plain radio inputs and select elements. The ArcGIS widget classes give them the panel's look, and
+                   Blazor reads their values directly instead of through JavaScript. *@
+                <span class="esri-feature-form__label">Order by visits</span>
+                <div id="orderDirectionSelection" class="order-direction" role="radiogroup"
+                     aria-label="Order by visits">
+                    <label class="order-direction-option">
+                        <input type="radio" name="orderDirection" value="DESC"
+                               checked="@(_orderDirection == Descending)"
+                               @onchange="@(() => _orderDirection = Descending)" />
+                        <span>Most visited</span>
+                    </label>
+                    <label class="order-direction-option">
+                        <input type="radio" name="orderDirection" value="ASC"
+                               checked="@(_orderDirection == Ascending)"
+                               @onchange="@(() => _orderDirection = Ascending)" />
+                        <span>Least visited</span>
+                    </label>
+                </div>
+                <br />
                 <label>
                     Number of parks to be returned from each state:
-                    <calcite-select @ref="_topCountSelect" id="topCountSelect" scale="s" width="auto">
-                        <calcite-option label="1" value="1"></calcite-option>
-                        <calcite-option label="2" value="2"></calcite-option>
-                        <calcite-option label="3" value="3"></calcite-option>
-                    </calcite-select>
+                    <select id="topCountSelect" class="esri-input esri-select"
+                            @onchange="OnTopCountChanged">
+                        <option value="1" selected>1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                    </select>
                 </label>
                 <br />
                 <label>
                     Year:
-                    <calcite-select @ref="_timeRangeSelect" id="orderByFieldSelect" scale="s" width="auto">
-                        <calcite-option label="Total of all time" value="TOTAL"></calcite-option>
-                        <calcite-option label="2018" value="F2018"></calcite-option>
-                        <calcite-option label="2019" value="F2019"></calcite-option>
-                        <calcite-option label="2020" value="F2020"></calcite-option>
-                    </calcite-select>
+                    <select id="orderByFieldSelect" class="esri-input esri-select"
+                            @onchange="OnTimeRangeChanged">
+                        <option value="TOTAL" selected>Total of all time</option>
+                        <option value="F2018">2018</option>
+                        <option value="F2019">2019</option>
+                        <option value="F2020">2020</option>
+                    </select>
                 </label>
                 <br />
                 <div style="width: 360px; max-width: 100%; display: flex;flex-direction: row;">
@@ -173,13 +175,12 @@
     {
         _clearQueryBtnAppearance = "outline";
         _queryParksBtnAppearance = "solid";
-        _orderByFieldSelected = await GetTimeRange();
-        _orderDirectionSelected = await GetOrderDirection();
+        _orderByFieldSelected = _timeRange;
+        _orderDirectionSelected = _orderDirection;
         string[] orderByField = [$"{_orderByFieldSelected} {_orderDirectionSelected}"];
         var query = new TopFeaturesQuery
         {
-            TopFilter = new TopFilter(["State"], orderByField, 
-                int.Parse(await GetTopCount())),
+            TopFilter = new TopFilter(["State"], orderByField, _topCount),
             ReturnGeometry = true,
             OutFields = ["State, TOTAL, F2018, F2019, F2020, Park"],
             OrderByFields = orderByField,
@@ -211,22 +212,17 @@
         _results = null;
     }
 
-    private async Task<string> GetTopCount()
+    private void OnTopCountChanged(ChangeEventArgs e)
     {
-        return await JsRuntime.InvokeIfConnectedAsync<string>("getCalciteSelectValue", _topCountSelect) ?? string.Empty;
+        if (int.TryParse(e.Value?.ToString(), out int topCount))
+        {
+            _topCount = topCount;
+        }
     }
 
-    private async Task<string> GetTimeRange()
+    private void OnTimeRangeChanged(ChangeEventArgs e)
     {
-        return await JsRuntime.InvokeIfConnectedAsync<string>("getCalciteSelectValue", _timeRangeSelect) ?? string.Empty;
-    }
-
-    private async Task<string> GetOrderDirection()
-    {
-        string? orderDirection =
-            await JsRuntime.InvokeIfConnectedAsync<string>("getCalciteRadioGroupValue", _orderDirectionGroup);
-
-        return string.IsNullOrEmpty(orderDirection) ? "DESC" : orderDirection;
+        _timeRange = e.Value?.ToString() ?? TotalRange;
     }
 
     private MapView? _mapView;
@@ -234,10 +230,14 @@
     private FeatureLayerView? _layerView;
     private string _queryParksBtnAppearance = "solid";
     private string _clearQueryBtnAppearance = "outline";
-    private string? _orderDirectionSelected = "DESC";
-    private string? _orderByFieldSelected = "TOTAL";
+    private const string Descending = "DESC";
+    private const string Ascending = "ASC";
+    private const string TotalRange = "TOTAL";
+
+    private string? _orderDirectionSelected = Descending;
+    private string? _orderByFieldSelected = TotalRange;
     private FeatureSet? _results;
-    private ElementReference? _topCountSelect;
-    private ElementReference? _timeRangeSelect;
-    private ElementReference? _orderDirectionGroup;
+    private string _orderDirection = Descending;
+    private string _timeRange = TotalRange;
+    private int _topCount = 1;
 }

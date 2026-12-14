@@ -1,6 +1,5 @@
 ﻿@page "/imagery-group-blend"
 @inherits SamplePage
-@implements IAsyncDisposable
 
 <h3>Imagery Group Blend</h3>
 
@@ -31,10 +30,9 @@
     <BasemapToggleWidget Position="OverlayPosition.BottomLeft"
                          NextBasemapStyle="BasemapStyleName.ArcgisDarkGray" />
 </MapView>
-@* The LayerList's ListItemPanel takes this element as its content and moves it into the panel,
-   which places it inside the <arcgis-map> DOM. ArcGIS widget components detect that and relocate
-   themselves into the view's floating UI corners, so the stretch slider below is a plain
-   <calcite-slider> rather than GeoBlazor's SliderWidget, matching Esri's own sample. *@
+@* The LayerList's ListItemPanel takes this element as its content and moves it into the panel, which places it
+   inside the <arcgis-map> DOM. ArcGIS widget components detect that and relocate themselves into the view's
+   floating UI corners, so the stretch control below is a plain range input rather than GeoBlazor's SliderWidget. *@
 <div id="rendererDiv" class="esri-widget" style="display: @(_listItemsSet ? "block" : "none")">
     <h3 class="esri-widget__heading">Stretch Rendering Parameters</h3>
 
@@ -49,9 +47,39 @@
     <label id="sliderLabel" class="esri-feature-form__label">
         @_stretchType.ToString() value:
     </label>
-    @* Min, max, step, ticks and value(s) are all applied from JavaScript, because calcite-slider's
-       value attribute only parses a single number. See ConfigureSlider below. *@
-    <calcite-slider id="@SliderId" class="slider" label-handles label-ticks></calcite-slider>
+    @* calcite-slider is one of the Calcite components the GeoBlazor bundle does not register, so the stretch control
+       is plain range inputs: a minimum and a maximum thumb in meters for MinMax, and a single thumb over one to three
+       standard deviations, which is the same range Esri's own sample offers. *@
+    @if (_stretchType == RasterStretchType.StandardDeviation)
+    {
+        <div class="stretch-slider-row">
+            <span class="stretch-slider-label">
+                Number of standard deviations: <span class="slider-value">@_standardDeviationValue</span>
+            </span>
+            <input type="range" aria-label="Number of standard deviations"
+                   min="@StandardDeviationMinimum" max="@StandardDeviationMaximum" step="1"
+                   value="@_standardDeviationValue" @onchange="OnStandardDeviationChanged" />
+        </div>
+    }
+    else
+    {
+        <div class="stretch-slider-row">
+            <span class="stretch-slider-label">
+                Minimum: <span class="slider-value">@_minimumValue m</span>
+            </span>
+            <input type="range" aria-label="Minimum stretch value in meters"
+                   min="@MinMaxMinimum" max="@MinMaxMaximum" step="@MinMaxStep"
+                   value="@_minimumValue" @onchange="OnMinimumChanged" />
+        </div>
+        <div class="stretch-slider-row">
+            <span class="stretch-slider-label">
+                Maximum: <span class="slider-value">@_maximumValue m</span>
+            </span>
+            <input type="range" aria-label="Maximum stretch value in meters"
+                   min="@MinMaxMinimum" max="@MinMaxMaximum" step="@MinMaxStep"
+                   value="@_maximumValue" @onchange="OnMaximumChanged" />
+        </div>
+    }
     <input type="checkbox" class="form-check-input" checked @onchange="ToggleBlendMode" />
     <label>Toggle blendMode</label>
 </div>
@@ -72,52 +100,12 @@
         "the Tibetan Plateau with a GroupLayer that blends World Imagery underneath a World Elevation 3D ImageryTileLayer " +
         "using a destination-in blend mode. A LayerListWidget in the upper-right corner lets the user expand the " +
         "elevation layer and reveal a stretch-rendering panel containing a stretch-type dropdown (Min-Max or Standard " +
-        "Deviation), an embedded Calcite slider that adjusts the active stretch values in meters or standard deviations, " +
-        "and a checkbox that toggles the GroupLayer's blend mode between DestinationIn and Normal. Following Esri's own " +
-        "recommended pattern for content embedded in a LayerList panel, the slider is a raw calcite-slider web component " +
-        "wired up with JavaScript interop rather than GeoBlazor's SliderWidget, because ArcGIS widget components placed " +
+        "Deviation), range inputs that adjust the active stretch values in meters or standard deviations, " +
+        "and a checkbox that toggles the GroupLayer's blend mode between DestinationIn and Normal. The stretch " +
+        "controls are plain range inputs rather than GeoBlazor's SliderWidget, because ArcGIS widget components placed " +
         "inside the map's DOM relocate themselves into the view's floating UI corners. A BasemapToggleWidget " +
         "in the lower-left switches between light-gray and dark-gray basemaps. The sample is intended to demonstrate " +
         "interactive raster styling and blending of elevation data over imagery.";
-
-    [Inject]
-    public required IJSRuntime JsRuntime { get; set; }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await base.OnAfterRenderAsync(firstRender);
-
-        if (firstRender)
-        {
-            _dotNetRef = DotNetObjectReference.Create(this);
-            await ConfigureSlider();
-            await JsRuntime.InvokeVoidIfConnectedAsync("initCalciteSlider", SliderId, _dotNetRef,
-                nameof(OnSliderChanged));
-        }
-    }
-
-    [JSInvokable]
-    public async Task OnSliderChanged(double[] values)
-    {
-        await UpdateRenderer(values);
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_dotNetRef is null) return;
-
-        try
-        {
-            await JsRuntime.InvokeVoidAsync("disposeCalciteSlider", SliderId);
-        }
-        catch (JSDisconnectedException)
-        {
-            // The circuit is already gone, so there is nothing left to clean up in the browser.
-        }
-
-        _dotNetRef.Dispose();
-        _dotNetRef = null;
-    }
 
     private async Task OnLayerViewCreated(LayerViewCreateEvent createEvent)
     {
@@ -128,38 +116,59 @@
             await _layer.SetRenderer(new RasterStretchRenderer(new AlgorithmicColorRamp(ColorRampAlgorithmType.CieLab,
                 new MapColor(0, 0, 0, 0), new MapColor(0, 0, 0, 1)),
                 stretchType: _stretchType, 
-                customStatistics: [new RasterBandStatistics(Min: 120, Max: 3068, Avg: 400, Stddev: 700)]));
-            _rasterInfo = await _layer.GetServiceRasterInfo();
+                customStatistics: [new RasterBandStatistics(Min: _minimumValue, Max: _maximumValue,
+                    Avg: 400, Stddev: 700)]));
         }
     }
 
-    private async Task UpdateRenderer(double[] values)
+    private async Task UpdateRenderer()
     {
-        if (_rasterInfo?.Statistics is null) return;
-
-        RasterBandStatistics bandStat = _rasterInfo.Statistics.First();
+        // Only the values the slider sets are sent. RasterBandStatistics omits a null Avg or Stddev, so ArcGIS keeps
+        // the band statistics the service reports for everything the slider does not control.
         RasterStretchRenderer newRenderer;
         switch (_stretchType)
         {
             case RasterStretchType.MinMax:
                 newRenderer = new RasterStretchRenderer(new AlgorithmicColorRamp(ColorRampAlgorithmType.CieLab,
                         new MapColor(0, 0, 0, 0), new MapColor(0, 0, 0, 1)),
-                    stretchType: _stretchType, 
-                    customStatistics: [new RasterBandStatistics(Avg: bandStat.Avg, Max: values[1], Min: values[0], Stddev: bandStat.Stddev)]);
+                    stretchType: _stretchType,
+                    customStatistics: [new RasterBandStatistics(Max: _maximumValue, Min: _minimumValue)]);
 
                 break;
             default:
                 newRenderer = new RasterStretchRenderer(new AlgorithmicColorRamp(ColorRampAlgorithmType.CieLab,
                         new MapColor(0, 0, 0, 0), new MapColor(0, 0, 0, 1)),
-                    stretchType: _stretchType, 
-                    customStatistics: [new RasterBandStatistics(Avg: bandStat.Avg, Max: bandStat.Max, Min: bandStat.Min, 
-                Stddev: bandStat.Stddev)],
-                numberOfStandardDeviations: (int)values[0]);
+                    stretchType: _stretchType,
+                    numberOfStandardDeviations: _standardDeviationValue);
 
                 break;
         }
 
         await _layer!.SetRenderer(newRenderer);
+    }
+
+    private async Task OnMinimumChanged(ChangeEventArgs e)
+    {
+        if (!double.TryParse(e.Value?.ToString(), out double value)) return;
+
+        _minimumValue = Math.Min(value, _maximumValue);
+        await UpdateRenderer();
+    }
+
+    private async Task OnMaximumChanged(ChangeEventArgs e)
+    {
+        if (!double.TryParse(e.Value?.ToString(), out double value)) return;
+
+        _maximumValue = Math.Max(value, _minimumValue);
+        await UpdateRenderer();
+    }
+
+    private async Task OnStandardDeviationChanged(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out int value)) return;
+
+        _standardDeviationValue = Math.Clamp(value, StandardDeviationMinimum, StandardDeviationMaximum);
+        await UpdateRenderer();
     }
 
     private async Task ToggleBlendMode(ChangeEventArgs e)
@@ -177,15 +186,7 @@
     private async Task ToggleStretchType(ChangeEventArgs e)
     {
         _stretchType = (RasterStretchType)Enum.Parse(typeof(RasterStretchType), e.Value?.ToString()!);
-        await ConfigureSlider();
-        await UpdateRenderer(SliderSettings[_stretchType].Values);
-    }
-
-    private async Task ConfigureSlider()
-    {
-        SliderSetting setting = SliderSettings[_stretchType];
-        await JsRuntime.InvokeVoidIfConnectedAsync("configureCalciteSlider", SliderId, setting.Min, setting.Max,
-            setting.Step, setting.Ticks, setting.Values);
+        await UpdateRenderer();
     }
 
     private async Task OnListItemCreated(ListItemModifierEvent evt)
@@ -203,24 +204,23 @@
         }
     }
 
-    private const string SliderId = "value-slider";
-
-    // Slider configuration per stretch type, matching Esri's ArcGIS Maps SDK sample. Min-Max uses a
-    // two-thumb range in meters, Standard Deviation a single thumb over 1-3 deviations.
-    private static readonly Dictionary<RasterStretchType, SliderSetting> SliderSettings = new()
-    {
-        [RasterStretchType.MinMax] = new SliderSetting(Min: 0, Max: 5000, Step: 10, Ticks: 5000, Values: [120, 3068]),
-        [RasterStretchType.StandardDeviation] = new SliderSetting(Min: 1, Max: 3, Step: 1, Ticks: 3, Values: [1])
-    };
+    // Stretch ranges match Esri's ArcGIS Maps SDK sample: MinMax runs over meters, standard deviation over
+    // one to three deviations. The starting MinMax pair comes from the statistics the renderer is created with.
+    // The MinMax step is one meter so the thumb and the readout always agree; Esri's ten-meter step was a
+    // property of the Calcite slider's tick marks, not of the stretch.
+    private const double MinMaxMinimum = 0;
+    private const double MinMaxMaximum = 5000;
+    private const double MinMaxStep = 1;
+    private const int StandardDeviationMinimum = 1;
+    private const int StandardDeviationMaximum = 3;
 
     private ImageryTileLayer? _layer;
     private GroupLayer? _groupLayer;
     private RasterStretchType _stretchType = RasterStretchType.MinMax;
-    private RasterInfo? _rasterInfo;
     private MapView? _mapView;
     private bool _rendererAdded;
     private bool _listItemsSet;
-    private DotNetObjectReference<ImageryGroupBlend>? _dotNetRef;
-
-    private record SliderSetting(double Min, double Max, double Step, double Ticks, double[] Values);
+    private double _minimumValue = 120;
+    private double _maximumValue = 3068;
+    private int _standardDeviationValue = 1;
 }
