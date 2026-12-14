@@ -21,11 +21,14 @@
         <label for="description-input">Popup Description:</label>
         <input id="description-input" disabled="@(!_rendered)" width="300px;" type="text" value="@(_graphic1Attributes["Description"])" @onchange="@(v => UpdateAttribute(v, "Description"))" />
     </div>
+    @* An input's value format is culture-free, so both directions are invariant. Under a host culture
+       with its own calendar (th-TH), a current-culture render paired with an invariant parse would
+       change the year the page stores. *@
     <div class="spaced-row">
         <label for="date-input">Popup Date:</label>
-        <input id="date-input" disabled="@(!_rendered)" width="100px;" type="date" value="@(((DateTime)_graphic1Attributes["Date"]!).ToString("yyyy-MM-dd"))" @onchange="@(v => UpdateAttribute(v, "Date"))" />
+        <input id="date-input" disabled="@(!_rendered)" width="100px;" type="date" value="@(((DateTime)_graphic1Attributes["Date"]!).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" @onchange="@(v => UpdateAttribute(v, "Date"))" />
         <label for="time-input">Popup Time:</label>
-        <input id="time-input" disabled="@(!_rendered)" width="100px;" type="time" value="@(((DateTime)_graphic1Attributes["Date"]!).ToString("HH:mm"))" @onchange="@(v => UpdateAttribute(v, "Time"))" />
+        <input id="time-input" disabled="@(!_rendered)" width="100px;" type="time" value="@(((DateTime)_graphic1Attributes["Date"]!).ToString("HH:mm", CultureInfo.InvariantCulture))" @onchange="@(v => UpdateAttribute(v, "Time"))" />
     </div>
     <div class="spaced-row">
         <label for="number-input">Popup Number:</label>
@@ -109,21 +112,22 @@
                     DateTimeStyles.None, out DateTime newDate))
             {
                 var currentDate = (DateTime)_graphic1Attributes["Date"]!;
-                DateTime dt = MergeDateTime(currentDate, newDate.Year, newDate.Month, newDate.Day,
-                    currentDate.Hour, currentDate.Minute);
+                DateTime dt = MergeDateTime(currentDate, DateOnly.FromDateTime(newDate),
+                    TimeOnly.FromDateTime(currentDate));
                 await _polygonGraphic!.Attributes.AddOrUpdate(attributeName, dt);
                 await _cSharpGraphic!.Attributes.AddOrUpdate(attributeName, dt);
             }
         }
         else if (attributeName == "Time")
         {
-            // A time input posts HH:mm, or HH:mm:ss when it carries a seconds step.
+            // A time input posts HH:mm, or HH:mm:ss when it carries a seconds step. Either way the
+            // attribute keeps minute precision, which is all the popup format shows.
             if (DateTime.TryParseExact(arg.Value!.ToString(), ["HH:mm", "HH:mm:ss"], CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out DateTime newDate))
             {
                 var currentDate = (DateTime)_graphic1Attributes["Date"]!;
-                DateTime dt = MergeDateTime(currentDate, currentDate.Year, currentDate.Month, currentDate.Day,
-                    newDate.Hour, newDate.Minute);
+                DateTime dt = MergeDateTime(currentDate, DateOnly.FromDateTime(currentDate),
+                    TimeOnly.FromDateTime(newDate));
                 await _polygonGraphic!.Attributes.AddOrUpdate("Date", dt);
                 await _cSharpGraphic!.Attributes.AddOrUpdate("Date", dt);
             }
@@ -144,20 +148,17 @@
     }
 
     /// <summary>
-    ///     Builds the attribute value from the edited date and the untouched time, or the reverse. The
+    ///     Builds the attribute value from an edited date or time and the part that was not edited. The
     ///     <see cref="DateTime.Kind" /> has to survive the edit: GeoBlazor writes a <see cref="DateTime" /> with no
     ///     Kind (Unspecified) to ArcGIS as UTC, so an Unspecified value would arrive shifted by the machine's UTC
     ///     offset. The attribute starts as <see cref="DateTime.Now" />, which is Local.
     /// </summary>
-    private static DateTime MergeDateTime(DateTime current, int year, int month, int day, int hour, int minute)
+    private static DateTime MergeDateTime(DateTime current, DateOnly date, TimeOnly time)
     {
         DateTimeKind kind = current.Kind == DateTimeKind.Unspecified ? DateTimeKind.Local : current.Kind;
 
-        return new DateTime(year, month, day, hour, minute, 0, kind);
+        return new DateTime(date.Year, date.Month, date.Day, time.Hour, time.Minute, 0, kind);
     }
-
-    private readonly double _latitude = 33.95;
-    private readonly double _longitude = -118.805;
 
     /// <summary>
     ///     Tells both popup templates to render the Date attribute as a readable local date and time. Without field
@@ -166,6 +167,8 @@
     private static readonly FieldInfo popupDateFieldInfo = new("Date",
         Format: new FieldInfoFormat(dateFormat: DateFormat.ShortDateShortTime));
 
+    private readonly double _latitude = 33.95;
+    private readonly double _longitude = -118.805;
     private readonly MapPath _mapRings = new(new MapPoint(-118.818984489994, 34.0137559967283),
         new MapPoint(-118.806796597377, 34.0215816298725),
         new MapPoint(-118.791432890735, 34.0163883241613),
