@@ -1,4 +1,4 @@
-﻿@page "/map-image-layers"
+﻿@page "/samples/map-image-layers"
 @inherits SamplePage
 <PageTitle>Map Image Layers</PageTitle>
 <h1>Map Image Layers</h1>
@@ -32,7 +32,7 @@
     </div>
 </div>
 
-<SceneView @ref="_view" Class="map-view"
+<SceneView Theme="@LayoutService.Theme" @ref="_view" Class="map-view"
            OnViewLayerviewCreate="OnLayerViewCreate">
     <Map>
         <Basemap>

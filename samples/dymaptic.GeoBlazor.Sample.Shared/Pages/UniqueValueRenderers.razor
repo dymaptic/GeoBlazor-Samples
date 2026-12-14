@@ -1,11 +1,11 @@
-﻿@page "/unique-value"
+﻿@page "/samples/unique-value"
 @inherits SamplePage
 <PageTitle>Unique Value Renderers</PageTitle>
 <h1>Unique Value Renderers</h1>
 <p class="instructions">
     A US Highway map rendered with a custom <code>Unique Value Renderer</code> that color-codes different road types.
 </p>
-<MapView Class="map-view" Longitude="-95.4327" Latitude="29.77624" Scale="18056">
+<MapView Theme="@LayoutService.Theme" Class="map-view" Longitude="-95.4327" Latitude="29.77624" Scale="18056">
     <MapViewConstraints SnapToZoom="false" />
     <Map>
         <Basemap>

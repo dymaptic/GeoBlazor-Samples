@@ -1,4 +1,4 @@
-@page "/highlight-features-by-geometry"
+@page "/samples/highlight-features-by-geometry"
 @inherits SamplePage
 
 @inject GeometryEngine GeometryEngine
@@ -13,7 +13,7 @@
     "Clear Selection" button to reset.
 </p>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          Class="map-view"
          BackgroundColor="@(new MapColor("white"))"
          OnViewLayerviewCreate="OnLayerViewCreate">

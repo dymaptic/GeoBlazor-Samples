@@ -1,4 +1,4 @@
-﻿@page "/binning"
+﻿@page "/samples/binning"
 @inherits SamplePage
 
 <PageTitle>Binning</PageTitle>
@@ -10,7 +10,7 @@
     Bins are generated using geohashes.
 </p>
 
-<MapView Center="@(new Point(-73.9304, 40.6971))"
+<MapView Theme="@LayoutService.Theme" Center="@(new Point(-73.9304, 40.6971))"
          Scale="144447" Class="map-view">
     <MapViewConstraints SnapToZoom="false" />
     <Map>

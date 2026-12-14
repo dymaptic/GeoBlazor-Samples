@@ -1,4 +1,4 @@
-﻿@page "/layer-lists"
+﻿@page "/samples/layer-lists"
 @inherits SamplePage
 @inject IJSRuntime JsRuntime
 
@@ -21,7 +21,7 @@
 {
     if (_windowWidth >= 800)
     {
-        <SceneView Class="map-view">
+        <SceneView Theme="@LayoutService.Theme" Class="map-view">
             <WebScene>
                 <PortalItem PortalItemId="adfad6ee6c6043238ea64e121bb6429a" />
             </WebScene>
@@ -31,7 +31,7 @@
     else // for mobile, move the widget off of the map so you can see the whole map
     {
         <div id="widget-holder" />
-        <SceneView Class="map-view">
+        <SceneView Theme="@LayoutService.Theme" Class="map-view">
             <WebScene>
                 <PortalItem PortalItemId="adfad6ee6c6043238ea64e121bb6429a" />
             </WebScene>

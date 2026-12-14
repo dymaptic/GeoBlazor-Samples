@@ -1,4 +1,4 @@
-﻿@page "/georss-layer"
+﻿@page "/samples/georss-layer"
 @inherits SamplePage
 <PageTitle>GeoRSSLayers</PageTitle>
 <h1>GeoRSS Layer</h1>
@@ -6,7 +6,7 @@
     A simple demo of displaying a GeoRSS feed, sourced from the USGS live worldwide earthquake feed.
 </p>
 
-<MapView Longitude="0" Latitude="20" Zoom="2" Class="map-view">
+<MapView Theme="@LayoutService.Theme" Longitude="0" Latitude="20" Zoom="2" Class="map-view">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisStreets" />

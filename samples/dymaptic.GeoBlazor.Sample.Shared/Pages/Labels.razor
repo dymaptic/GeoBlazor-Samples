@@ -1,4 +1,4 @@
-﻿@page "/labels"
+﻿@page "/samples/labels"
 @inherits SamplePage
 <PageTitle>Labels</PageTitle>
 <h1>Labels</h1>
@@ -7,7 +7,7 @@
     Demonstrates how to add labels to a map.
 </p>
 
-<MapView Center="@(new Point(-116.925, 34.2501))" Zoom="12" Class="map-view"> 
+<MapView Theme="@LayoutService.Theme" Center="@(new Point(-116.925, 34.2501))" Zoom="12" Class="map-view"> 
     <WebMap>
         <PortalItem PortalItemId="372b7caa8fe340b0a6300df93ef18a7e" />
         <FeatureLayer>

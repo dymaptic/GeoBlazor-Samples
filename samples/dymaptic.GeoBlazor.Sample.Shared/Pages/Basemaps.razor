@@ -1,4 +1,4 @@
-﻿@page "/basemaps"
+﻿@page "/samples/basemaps"
 @inherits SamplePage
 
 <PageTitle>Basemaps</PageTitle>
@@ -77,13 +77,13 @@
 @switch (_basemapType)
 {
     case 0:
-        <MapView Class="map-view" Zoom="14" Latitude="52.5" Longitude="13.5">
+        <MapView Theme="@LayoutService.Theme" Class="map-view" Zoom="14" Latitude="52.5" Longitude="13.5">
             <Map></Map>
         </MapView>
 
         break;
     case 1:
-        <MapView @ref="_mapView1" Class="map-view" Zoom="11" Latitude="_latitude" Longitude="_longitude">
+        <MapView Theme="@LayoutService.Theme" @ref="_mapView1" Class="map-view" Zoom="11" Latitude="_latitude" Longitude="_longitude">
             <Map>
                 <Basemap>
                     <BasemapStyle Name="_basemapStyleName" />
@@ -92,7 +92,7 @@
         </MapView>
         break;
     case 2:
-        <SceneView @ref="_sceneView2" Class="map-view" 
+        <SceneView Theme="@LayoutService.Theme" @ref="_sceneView2" Class="map-view" 
                    Zoom="1" Latitude="_latitude" Longitude="_longitude">
             <Map>
                 <Basemap>
@@ -103,7 +103,7 @@
 
         break;
     case 3:
-        <MapView @ref="_mapView3" 
+        <MapView Theme="@LayoutService.Theme" @ref="_mapView3" 
                  Class="map-view" 
                  Zoom="11" 
                  Latitude="_latitude" 
@@ -116,7 +116,7 @@
         </MapView>
         break;
     case 4:
-        <MapView Class="map-view" Zoom="11" Latitude="_latitude" Longitude="_longitude">
+        <MapView Theme="@LayoutService.Theme" Class="map-view" Zoom="11" Latitude="_latitude" Longitude="_longitude">
             <Map>
                 <Basemap>
                     <VectorTileLayer Opacity="0.75">

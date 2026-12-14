@@ -1,4 +1,4 @@
-﻿@page "/osm-layer"
+﻿@page "/samples/osm-layer"
 @inherits SamplePage
 <PageTitle>Open Street Maps Layer</PageTitle>
 <h1>Open Street Maps Layer</h1>
@@ -6,7 +6,7 @@
     A simple demo of displaying an Open Street Map layer.
 </p>
 
-<SceneView Class="map-view" Zoom="1" PromptForArcGISKey="false">
+<SceneView Theme="@LayoutService.Theme" Class="map-view" Zoom="1" PromptForArcGISKey="false">
     <Map Ground="@WorldElevationGround">
         <OpenStreetMapLayer />
     </Map>

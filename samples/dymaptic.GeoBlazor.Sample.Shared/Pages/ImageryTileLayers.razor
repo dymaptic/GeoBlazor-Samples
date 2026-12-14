@@ -1,4 +1,4 @@
-﻿@page "/imagery-tile-layer"
+﻿@page "/samples/imagery-tile-layer"
 @inherits SamplePage
 
 <h3>Imagery Layers</h3>
@@ -7,7 +7,7 @@
     This sample shows how to add an instance of a hosted ImageryTileLayer to a Map in a MapView. The ImageryTileLayer in this sample shows the National Land Cover Database (NLCD) 2016 land cover types for the United States.
 </p>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          class="map-view"
          Center="@(new Point(-100, 40))"
          Zoom="4"

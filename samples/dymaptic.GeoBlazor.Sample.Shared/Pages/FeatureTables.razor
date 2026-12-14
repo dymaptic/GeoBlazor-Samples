@@ -1,4 +1,4 @@
-@page "/feature-tables"
+@page "/samples/feature-tables"
 @inherits SamplePage
 
 <PageTitle>Feature Table</PageTitle>
@@ -13,7 +13,7 @@
     expanded a reactive waiter installs a matching zoom-to-feature action column on it.
 </p>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          Class="map-view"
          OnViewLayerviewCreate="OnLayerViewCreate"
          OnExtentChanged="OnExtentChanged">

@@ -1,4 +1,4 @@
-@page "/graphics-legend"
+@page "/samples/graphics-legend"
 @inherits SamplePage
 <PageTitle>Graphics Legend</PageTitle>
 <h1>Graphics Legend</h1>
@@ -9,7 +9,7 @@
     and outside the view.
 </p>
 
-<MapView @ref="_view" 
+<MapView Theme="@LayoutService.Theme" @ref="_view" 
          Class="map-view"
          OnViewRendered="OnViewRendered"
          Longitude="-100" Latitude="40"

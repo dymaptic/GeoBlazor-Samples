@@ -1,4 +1,4 @@
-﻿@page "/apply-edits"
+﻿@page "/samples/apply-edits"
 @inherits SamplePage
 <PageTitle>Update FeatureLayer with ApplyEdits</PageTitle>
 <h1>Update FeatureLayer with ApplyEdits</h1>
@@ -7,7 +7,7 @@
     Select a feature to begin editing
 </p>
 
-<MapView @ref="_mapView" Class="map-view" Longitude="-117.18" Latitude="34.06" Zoom="14"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView" Class="map-view" Longitude="-117.18" Latitude="34.06" Zoom="14"
          OnViewClick="OnClick" Style="padding-right: 380px">
     <Map>
         <Basemap>

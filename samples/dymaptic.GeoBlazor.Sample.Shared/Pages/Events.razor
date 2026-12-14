@@ -1,4 +1,4 @@
-﻿@page "/events"
+﻿@page "/samples/events"
 @inherits SamplePage
 @using System.Text.Json.Serialization
 @using Environment = System.Environment
@@ -132,7 +132,7 @@
     </div>
 </Accordion>
 
-<MapView @ref="_view" Class="map-view" OnViewClick="OnMapClick" OnViewDoubleClick="OnMapDoubleClick"
+<MapView Theme="@LayoutService.Theme" @ref="_view" Class="map-view" OnViewClick="OnMapClick" OnViewDoubleClick="OnMapDoubleClick"
          OnViewHold="OnMapHold" OnViewDrag="OnMapDrag"
          OnViewPointerDown="OnMapPointerDown" OnViewPointerUp="OnMapPointerUp" OnViewPointerEnter="OnMapPointerEnter"
          OnViewPointerLeave="OnMapPointerLeave" OnViewPointerMove="OnMapPointerMove" OnExtentChanged="OnMapExtentChanged"

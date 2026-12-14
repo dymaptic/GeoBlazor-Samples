@@ -1,4 +1,4 @@
-@page "/compass-widget"
+@page "/samples/compass-widget"
 @inherits SamplePage
 
 <PageTitle>Compass Widget</PageTitle>
@@ -20,7 +20,7 @@
     <span>Current: @(_rotation)&deg;</span>
 </div>
 
-<MapView @ref="_mapView" Longitude="-118.805" Latitude="34.027" Zoom="13" Rotation="@_rotation"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView" Longitude="-118.805" Latitude="34.027" Zoom="13" Rotation="@_rotation"
          OnExtentChanged="OnViewExtentChanged" Class="map-view">
     <Map>
         <Basemap>

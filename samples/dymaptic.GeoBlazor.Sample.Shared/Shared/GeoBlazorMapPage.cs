@@ -17,6 +17,13 @@ public abstract class GeoBlazorMapPage : ComponentBase
     [Inject]
     public required JsModuleManager JsModuleManager { get; set; }
 
+    /// <summary>
+    ///     The per-circuit layout state. It carries the theme this page hands to its map view, so a page that shows a
+    ///     map can pass <c>Theme="@LayoutService.Theme"</c> whether or not it is listed in the nav menu.
+    /// </summary>
+    [Inject]
+    public required LayoutService LayoutService { get; set; }
+
     /// <remarks>
     ///     Named distinctly from the <c>JsRuntime</c> property many pages inject for their own interop, so neither
     ///     hides the other.

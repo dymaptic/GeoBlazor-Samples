@@ -1,11 +1,11 @@
-﻿@page "/time-slider"
+﻿@page "/samples/time-slider"
 @inherits SamplePage
 <PageTitle>Time Slider</PageTitle>
 <h1>Time Slider</h1>
 <p class="instructions">
     A Map is created with a feature layer and the Extent of the Time Slider Widget is set after load.
 </p>
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          Zoom="4" 
          Center="new Point(-100, 30)" 
          Class="map-view" 

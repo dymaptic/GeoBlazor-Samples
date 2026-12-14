@@ -1,4 +1,4 @@
-﻿@page "/basemap-layer-lists"
+﻿@page "/samples/basemap-layer-lists"
 @inherits SamplePage
 
 
@@ -37,7 +37,7 @@
 {
     if (_windowWidth >= 800)
     {
-        <SceneView Class="map-view">
+        <SceneView Theme="@LayoutService.Theme" Class="map-view">
             <WebScene>
                 <PortalItem PortalItemId="bfefe7a603c94fc29edca0f4a6662b44" />
             </WebScene>
@@ -47,7 +47,7 @@
     else // for mobile, move the widget off of the map so you can see the whole map
     {
         <div id="widget-holder" />
-        <SceneView Class="map-view">
+        <SceneView Theme="@LayoutService.Theme" Class="map-view">
             <WebScene>
                 <PortalItem PortalItemId="bfefe7a603c94fc29edca0f4a6662b44" />
             </WebScene>

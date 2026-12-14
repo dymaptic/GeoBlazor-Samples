@@ -1,4 +1,4 @@
-@page "/locate-widget"
+@page "/samples/locate-widget"
 @inherits SamplePage
 
 <PageTitle>Locate Widget</PageTitle>
@@ -30,7 +30,7 @@
     </div>
 </div>
 
-<MapView Longitude="-98.5" Latitude="39.8" Zoom="4" Class="map-view">
+<MapView Theme="@LayoutService.Theme" Longitude="-98.5" Latitude="39.8" Zoom="4" Class="map-view">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisNavigation" />

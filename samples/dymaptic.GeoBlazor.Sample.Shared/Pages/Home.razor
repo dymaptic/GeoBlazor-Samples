@@ -1,17 +1,8 @@
-﻿@page "/{PageRoute:nonfile?}"
+﻿@page "/samples/{PageRoute:nonfile?}"
 
-@* Anything that reaches this catch-all with a route segment matched no page. Say so rather than
-   silently rendering Home, which makes a missing or excluded sample page look like a working link. *@
-@if (!string.IsNullOrWhiteSpace(PageRoute))
-{
-    <div id="route-not-found">
-        <h2>Sample not found</h2>
-        <p>
-            No sample page is registered for <code>/@PageRoute</code> in this host. It may not be
-            included in this build &mdash; check the other sample hosts.
-        </p>
-    </div>
-}
+@* Anything that reaches this catch-all with a route segment matched no page. Report a real 404 through the router
+   rather than rendering Home with status 200, which would make a missing or excluded sample page look like a
+   working link. *@
 
 <div id="feature-panel">
     <h1>GeoBlazor</h1>
@@ -25,7 +16,7 @@
             <div id="feature-text">
                 <h2>Visit our Home Page</h2>
                 <p>
-                    <a href="https://www.geoblazor.com">https://www.geoblazor.com</a>
+                    <a href="https://www.geoblazor.com" data-enhance-nav="false">https://www.geoblazor.com</a>
                 </p>
                 <h2>Get the Source</h2>
                 <p>
@@ -47,6 +38,19 @@
 </div>
 
 @code {
+    [Inject]
+    public required NavigationManager NavigationManager { get; set; }
+
     [Parameter]
     public string? PageRoute { get; set; }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        if (!string.IsNullOrWhiteSpace(PageRoute))
+        {
+            NavigationManager.NotFound();
+        }
+    }
 }

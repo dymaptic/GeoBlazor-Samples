@@ -1,4 +1,4 @@
-﻿@page "/many-graphics"
+﻿@page "/samples/many-graphics"
 @inherits SamplePage
 
 <PageTitle>Many Graphics</PageTitle>
@@ -35,7 +35,7 @@
     </div>
 </div>
 
-<MapView @ref="_view" Style="height: 600px; width: 100%;" GraphicSerializationChunkSize="_chunkSize">
+<MapView Theme="@LayoutService.Theme" @ref="_view" Style="height: 600px; width: 100%;" GraphicSerializationChunkSize="_chunkSize">
     <Extent Xmin="-41525513" Ymin="4969181" Xmax="-36687355" Ymax="9024624">
         <SpatialReference Wkid="102100" />
     </Extent>

@@ -10,6 +10,28 @@
     </PropertyGroup>
 
     <!--
+        A host that owns the samples (geoblazor.com, with the samples in a submodule at its repository root) drops
+        GeoBlazorSamples.Host.props beside this folder. Importing it here is what makes the host and Sample.Shared agree
+        on one library version; without it each file would carry its own answer. The file is absent in a plain samples
+        checkout, where the floating version in Sample.Shared.csproj is the right choice for everyday development.
+    -->
+    <PropertyGroup>
+        <GeoBlazorSamplesHostProps Condition="'$(GeoBlazorSamplesHostProps)' == ''">$(MSBuildThisFileDirectory)../GeoBlazorSamples.Host.props</GeoBlazorSamplesHostProps>
+    </PropertyGroup>
+
+    <Import Project="$(GeoBlazorSamplesHostProps)"
+            Condition="Exists('$(GeoBlazorSamplesHostProps)')" />
+
+    <!-- A host props file that names no version would silently fall back to the floating reference, which is exactly
+         the failure the pinned version exists to prevent, so it fails the build instead. -->
+    <Target Name="VerifyGeoBlazorPackageVersion"
+            BeforeTargets="CollectPackageReferences;PrepareForBuild"
+            Condition="Exists('$(GeoBlazorSamplesHostProps)')">
+        <Error Condition="'$(GeoBlazorPackageVersion)' == ''"
+               Text="$(GeoBlazorSamplesHostProps) is present but GeoBlazorPackageVersion is empty. Set it in that file: a floating version would let a later deploy take a newer library without a pull request." />
+    </Target>
+
+    <!--
         By default, samples reference the dymaptic.GeoBlazor NuGet package with Version="*" (latest).
         Set UseProjectReferences=true to build against the library source instead. This is the everyday dev
         loop when changing GeoBlazor and the samples together.

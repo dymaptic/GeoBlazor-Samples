@@ -1,4 +1,4 @@
-@page "/legends"
+@page "/samples/legends"
 @inherits SamplePage
 
 <PageTitle>Legend</PageTitle>
@@ -39,7 +39,7 @@
     </div>
 </div>
 
-<MapView Longitude="-118.805" Latitude="34.027" Zoom="12" Class="map-view">
+<MapView Theme="@LayoutService.Theme" Longitude="-118.805" Latitude="34.027" Zoom="12" Class="map-view">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisTopographic" />

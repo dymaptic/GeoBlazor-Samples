@@ -1,4 +1,4 @@
-﻿@page "/projection-tool"
+﻿@page "/samples/projection-tool"
 @inherits SamplePage
 @inject ProjectionEngine ProjectionEngine
 
@@ -8,7 +8,8 @@
     and graphics. However, there is also a tool you can call directly to "Project" or "GetTransformation" between several
     different <code>SpatialReferences</code>. In this sample, the maps are auto-calculating the projections, but the X/Y
     coordinates and <code>GeographicTransformation</code> steps are calculated via the projection tool.
-    See the <a target="_blank" href="source-code/projection">Source Code</a> for the Display Projection page for more Wkid values.
+    See the <a target="_blank" href="/samples/source-code/projection">Source Code</a> for the Display Projection page for
+    more Wkid values.
     Not all values will render properly with this GeoJSON map.
 </p>
 
@@ -66,7 +67,7 @@
             <label>Y: @_startY?.ToString("N2")</label>
         </div>
         
-        <MapView @ref="_view1" Longitude="_startingLong" Latitude="_startingLat" Zoom="10"
+        <MapView Theme="@LayoutService.Theme" @ref="_view1" Longitude="_startingLong" Latitude="_startingLat" Zoom="10"
                  OnViewRendered="View1Rendered" Style="background-color: lightblue;"
                  Class="map-view">
             <SpatialReference Wkid="@_wkid1" />
@@ -123,7 +124,7 @@
             <label>Y: @_endY?.ToString("N2")</label>
         </div>
         
-        <MapView @ref="_view2" Longitude="_startingLong" Latitude="_startingLat" Zoom="3"
+        <MapView Theme="@LayoutService.Theme" @ref="_view2" Longitude="_startingLong" Latitude="_startingLat" Zoom="3"
                  OnViewRendered="View2Rendered" Style="background-color: lightblue;"
                  Class="map-view">
             <SpatialReference Wkid="@_wkid2" />

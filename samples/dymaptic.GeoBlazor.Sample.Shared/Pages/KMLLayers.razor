@@ -1,4 +1,4 @@
-﻿@page "/kmllayers"
+﻿@page "/samples/kmllayers"
 @inherits SamplePage
 
 <h3>Kml Layers</h3>
@@ -19,7 +19,7 @@
     </div>
 </div>
 
-<MapView @ref="_view" class="map-view" OnViewRendered="OnViewRendered" Scale="0">
+<MapView Theme="@LayoutService.Theme" @ref="_view" class="map-view" OnViewRendered="OnViewRendered" Scale="0">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisDarkGrayBase" />

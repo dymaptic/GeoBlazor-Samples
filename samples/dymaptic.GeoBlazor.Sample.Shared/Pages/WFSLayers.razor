@@ -1,4 +1,4 @@
-@page "/wfslayers"
+@page "/samples/wfslayers"
 @inherits SamplePage
 
 <h3>WFS Layers</h3>
@@ -13,7 +13,7 @@
     Contains OS data © Crown copyright and database right @DateTime.Now.Year
 </p>
 
-<MapView class="map-view"
+<MapView Theme="@LayoutService.Theme" class="map-view"
          Longitude="-2"
          Latitude="53"
          Zoom="5">

@@ -1,4 +1,4 @@
-﻿@page "/popups"
+﻿@page "/samples/popups"
 @inherits SamplePage
 
 <PageTitle>Popups</PageTitle>
@@ -24,7 +24,7 @@
     </RadioGroup>
 </div>
 
-<MapView @ref="MapView" Longitude="-118.80543" Latitude="34.02700" Zoom="13" Class="map-view">
+<MapView Theme="@LayoutService.Theme" @ref="MapView" Longitude="-118.80543" Latitude="34.02700" Zoom="13" Class="map-view">
     <Map>
         <Basemap>
             <PortalItem PortalItemId="f35ef07c9ed24020aadd65c8a65d3754" />

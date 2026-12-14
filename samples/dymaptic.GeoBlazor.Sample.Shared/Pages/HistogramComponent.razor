@@ -1,4 +1,4 @@
-@page "/histogram-widget"
+@page "/samples/histogram-widget"
 @inherits SamplePage
 <PageTitle>Histogram Widget</PageTitle>
 <h1>Histogram Widget</h1>
@@ -8,7 +8,7 @@
     smart mapping histogram call.
 </p>
 
-<MapView Class="map-view" Zoom="3" Longitude="-98" Latitude="39">
+<MapView Theme="@LayoutService.Theme" Class="map-view" Zoom="3" Longitude="-98" Latitude="39">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisLightGray" />

@@ -1,4 +1,4 @@
-﻿@page "/search-custom-source"
+﻿@page "/samples/search-custom-source"
 @inherits SamplePage
 @using System.Net
 @inject ArcGISRest Rest
@@ -11,7 +11,7 @@
     Demonstrates how to create your own custom search sources. Also uses the <code>ArcGISRest</code> service to query the ArcGIS REST API.
 </p>
 
-<MapView @ref="_view" 
+<MapView Theme="@LayoutService.Theme" @ref="_view" 
          Class="map-view"
          Center="@_center"
          Scale="3000000"

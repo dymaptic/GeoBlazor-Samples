@@ -1,4 +1,4 @@
-﻿@page "/tests"
+﻿@page "/samples/tests"
 @inherits GeoBlazorMapPage
 <PageTitle>Tests</PageTitle>
 
@@ -15,7 +15,7 @@
 <button disabled="@(!_mapRendered)" @onclick="() => _showGraphicsMarkupLayer = !_showGraphicsMarkupLayer">Graphics Layer</button>
 <button disabled="@(!_mapRendered)" @onclick="() => { _graphicsCount = 0; StateHasChanged(); _graphicsCount = 1; }">Reset Graphic</button>
 
-<MapView @ref="_view" class="map-view" OnViewRendered="OnViewRendered">
+<MapView Theme="@LayoutService.Theme" @ref="_view" class="map-view" OnViewRendered="OnViewRendered">
     <Extent Xmin="-41525513" Ymin="4969181" Xmax="-36687355" Ymax="9024624">
         <SpatialReference Wkid="102100" />
     </Extent>
@@ -56,7 +56,7 @@
 <br />
 
 <h2>Extent Test Map</h2>
-<MapView Class="map-view" OnExtentChanged="OnExtentChanged">
+<MapView Theme="@LayoutService.Theme" Class="map-view" OnExtentChanged="OnExtentChanged">
     <Extent Xmax="-13165385.47351927" Xmin="-13288754.837171592"
             Ymax="4061566.0769513007" Ymin="4015703.859980177">
         <SpatialReference Wkid="102100" />
@@ -69,7 +69,7 @@
 </MapView>
 
 <h2>MapRendered Test Map</h2>
-<MapView @ref="_view3" Style="height: 600px; width: 100%;" OnViewRendered="OnMap3Rendered" OnViewClick="On3Click">
+<MapView Theme="@LayoutService.Theme" @ref="_view3" Style="height: 600px; width: 100%;" OnViewRendered="OnMap3Rendered" OnViewClick="On3Click">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisNavigation" />
@@ -82,7 +82,7 @@
 </MapView>
 
 <h2>Spatial Ref from FeatureLayer Test Map</h2>
-<MapView Style="height: 600px; width: 100%;">
+<MapView Theme="@LayoutService.Theme" Style="height: 600px; width: 100%;">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisNavigation" />
@@ -96,7 +96,7 @@
 </MapView>
 
 <h2>Enterprise-Hosted Layer Test</h2>
-<MapView Style="height: 600px; width: 100%;">
+<MapView Theme="@LayoutService.Theme" Style="height: 600px; width: 100%;">
     <Extent Xmax="-12316914.7038" Xmin="-14596572.5354" Ymax="6562278.17835" Ymin="4992526.63148">
         <SpatialReference Wkid="102100" />
     </Extent>

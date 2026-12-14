@@ -1,6 +1,6 @@
 using dymaptic.GeoBlazor;
+using dymaptic.GeoBlazor.Sample.Server;
 using dymaptic.GeoBlazor.Sample.Shared.Shared;
-using dymaptic.GeoBlazor.Sample.WebApp;
 using dymaptic.GeoBlazor.Sample.WebApp.Client;
 using dymaptic.GeoBlazor.Sample.WebApp.Components;
 
@@ -12,13 +12,11 @@ builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddHttpClient();
-builder.Services.AddProxyHttpClient();
 
 builder.Services.AddGeoBlazor(builder.Configuration);
-builder.Services.AddScoped<LayoutService>();
-builder.Services.AddSingleton<ISampleSourceProvider, SampleSourceProvider>();
+builder.Services.AddGeoBlazorSamples();
+builder.Services.AddSampleProxy();
 builder.Configuration.AddInMemoryCollection();
-builder.Services.AddOutputCache();
 builder.Services.AddMemoryCache();
 
 WebApplication app = builder.Build();
@@ -32,9 +30,24 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseStatusCodePagesWithReExecute("/samples/not-found", createScopeForStatusCodePages: true);
+
+// Every sample page lives under /samples, so this redirect keeps a link written against the pre-prefix site working on
+// this host. It is what lets the release-day bridge deploy this host behind the same URLs the site will serve.
+app.Use(async (context, next) =>
+{
+    if (LegacySampleRoutes.Map(context.Request.Path) is { } target)
+    {
+        context.Response.Redirect($"{target}{context.Request.QueryString}");
+        return;
+    }
+
+    await next(context);
+});
+
 app.UseHttpsRedirection();
 app.UseOutputCache();
+app.UseRateLimiter();
 
 app.UseStaticFiles();
 app.MapStaticAssets();
@@ -46,5 +59,5 @@ app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(MainLayout).Assembly, typeof(Routes).Assembly);
 
-app.MapProxies();
+app.MapSampleProxy();
 app.Run();

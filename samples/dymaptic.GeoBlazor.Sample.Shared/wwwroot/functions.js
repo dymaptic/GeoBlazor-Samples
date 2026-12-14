@@ -122,9 +122,10 @@ window.setInterceptors = (core) => {
                     && params.requestOptions?.headers
                     && Object.hasOwn(params.requestOptions.headers, 'accept')
                     && params.requestOptions.headers['accept'].includes('json'))) {
-                // Relative so the proxy is reached over whatever scheme the app is served on.
+                // Absolute, because the page under /samples must reach the proxy on the same host. The proxy endpoint
+                // lives under the samples' route prefix so a host that also serves its own pages can tell them apart.
                 let path = params.url.replace(/^https?:\/\//, '');
-                params.url = `/proxy?url=${path}`;
+                params.url = `/samples/proxy?url=${path}`;
             }
         }
     })
