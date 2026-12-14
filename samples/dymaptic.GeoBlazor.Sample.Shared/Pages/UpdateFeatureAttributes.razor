@@ -91,6 +91,34 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
+        // Clicks arrive faster than a selection finishes: each one costs a hit test, a query, and a highlight. Two
+        // selections in flight at once both see no highlight to remove and both create one, so the earlier highlight
+        // is never removed and several features stay selected. Queue the latest click instead, and run one selection
+        // at a time.
+        _pendingClick = clickEvent;
+        if (_handlingClick)
+        {
+            return;
+        }
+
+        _handlingClick = true;
+        try
+        {
+            while (_pendingClick is not null)
+            {
+                ClickEvent next = _pendingClick;
+                _pendingClick = null;
+                await HandleClick(next);
+            }
+        }
+        finally
+        {
+            _handlingClick = false;
+        }
+    }
+
+    private async Task HandleClick(ClickEvent clickEvent)
+    {
         if (_highlightHandle is not null)
         {
             await _highlightHandle.Remove();
@@ -104,10 +132,11 @@
             .FirstOrDefault(h => h.LayerId == _featureLayer!.Id);
 
         // The layer loads from a portal item, so the object ID field is read from the loaded layer rather than set
-        // here. The attribute arrives as a number, which an ObjectId cast from object cannot convert.
-        string? objectIdField = await _featureLayer!.GetObjectIdField();
-        if (graphicHit is not null && objectIdField is not null &&
-            graphicHit.Graphic.Attributes.TryGetValue(objectIdField, out object? value) && value is not null)
+        // here. The attribute arrives as a number, which an ObjectId cast from object cannot convert. The field name
+        // does not change after the layer loads, so it is read once rather than on every click.
+        _objectIdField ??= await _featureLayer!.GetObjectIdField();
+        if (graphicHit is not null && _objectIdField is not null &&
+            graphicHit.Graphic.Attributes.TryGetValue(_objectIdField, out object? value) && value is not null)
         {
             await SelectFeature(long.Parse(value.ToString()!));
         }
@@ -172,9 +201,13 @@
         try
         {
             EditsResult editsResult = (await _featureLayer!.ApplyEdits(edits))!;
-            if (editsResult.AddFeatureResults.Any())
+
+            // The edit only updates features, so the result's AddFeatureResults is always empty. The updated feature
+            // comes back in UpdateFeatureResults, and re-selecting it refreshes the form and the highlight.
+            FeatureEditResult? updated = editsResult.UpdateFeatureResults?.FirstOrDefault();
+            if (updated?.ObjectId is not null)
             {
-                await SelectFeature(editsResult.AddFeatureResults[0].ObjectId!);
+                await SelectFeature(updated.ObjectId);
             }
         }
         catch (Exception ex)
@@ -198,6 +231,9 @@
     private ResourceHandle? _highlightHandle;
     private FeatureFormWidget? _form;
     private Graphic? _editFeature;
+    private ClickEvent? _pendingClick;
+    private string? _objectIdField;
+    private bool _handlingClick;
     private string _hiddenClass = "esri-hidden";
     private string _infoHiddenClass = string.Empty;
 }
