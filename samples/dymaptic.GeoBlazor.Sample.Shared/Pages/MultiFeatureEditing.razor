@@ -78,12 +78,14 @@
                 fields: CreateFields(), outFields: ["*"], objectIdField: "OBJECTID",
                 geometryType: FeatureGeometryType.Point, title: LayerTitle));
         }
-        catch
+        catch (Exception ex)
         {
-            // A failed add leaves the page useful only if a later render can try again.
+            // A failed add leaves the page useful only if a later render can try again. Logging rather than rethrowing
+            // matters: the map's render callback keeps its own in-flight flag until this handler returns normally, so
+            // a rethrow would stop every later render from ever reaching this page again.
             _layerAdded = false;
 
-            throw;
+            Console.WriteLine(ex);
         }
     }
 

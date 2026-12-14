@@ -121,12 +121,6 @@
 
     private async Task HandleClick(ClickEvent clickEvent)
     {
-        if (_highlightHandle is not null)
-        {
-            await _highlightHandle.Remove();
-            _highlightHandle = null;
-        }
-
         // Hit-test only the editable layer, so a basemap feature under the cursor is never picked.
         HitTestOptions options = new() { Include = [_featureLayer!] };
         ViewHitTestResult hitTest = (await _mapView!.HitTest(clickEvent, options))!;
@@ -144,6 +138,7 @@
         }
         else
         {
+            await ClearHighlight();
             HideUpdate();
         }
     }
@@ -160,9 +155,9 @@
             _editFeature = results.Features[0];
             await _form!.SetFeature(_editFeature);
 
-            // ArcGIS reference-counts highlights, so the new handle has to be recorded before the old one is removed.
-            // An await between reading _highlightHandle and writing it lets a second selection overwrite the field and
-            // orphan the first handle, which leaves the earlier feature highlighted for the life of the page.
+            // ArcGIS reference-counts highlights, so the new handle is recorded before the old one is released. That
+            // order is what makes the swap safe: nothing between reading the field and writing it can let a second
+            // selection orphan the handle that is being replaced.
             ResourceHandle? newHandle = await ((FeatureLayerView)_featureLayer!.LayerView!).Highlight(_editFeature);
             ResourceHandle? oldHandle = _highlightHandle;
             _highlightHandle = newHandle;
@@ -172,6 +167,16 @@
             }
 
             ShowUpdate();
+        }
+    }
+
+    private async Task ClearHighlight()
+    {
+        ResourceHandle? handle = _highlightHandle;
+        _highlightHandle = null;
+        if (handle is not null)
+        {
+            await handle.Remove();
         }
     }
     
