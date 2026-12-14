@@ -136,7 +136,9 @@
     private ImageryTileLayer? _layer;
     private FeatureLayer? _states;
     private MapView? _mapView;
-    private string _selectedLandType = "forests";
+    private const string DefaultLandCoverType = "forests";
+
+    private string _selectedLandType = DefaultLandCoverType;
     
     private readonly LandType[] _landTypes =
     [

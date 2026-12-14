@@ -126,8 +126,8 @@
 
     private async Task UpdateRenderer()
     {
-        // MinMax needs only the two endpoints, so the rest of the band statistics stay unset and ArcGIS keeps the
-        // values the service reports for them; standard deviation needs only the deviation count and no statistics.
+        // Only the values the slider owns are sent: the two endpoints for MinMax, and the deviation count for
+        // standard deviation, which passes no custom statistics at all. Everything else comes from the service.
         RasterStretchRenderer newRenderer;
         switch (_stretchType)
         {
