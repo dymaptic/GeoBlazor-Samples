@@ -84,9 +84,9 @@
     private async Task OnClick(ClickEvent clickEvent)
     {
         // Clicks arrive faster than a server query finishes: an older query could finish last and replace the
-        // newer popup features and click marker, leaving the highlight on the wrong feature. Queue the latest
-        // click instead, and run one query at a time. Capture the query type too, so a change made while this
-        // click waits affects the next click rather than the one already clicked.
+        // newer popup features and click marker. Queue the latest click instead, and run one query at a time.
+        // Capture the query type too, so a change made while this click waits affects the next click rather than
+        // the one already clicked.
         string? queryType = _queryType;
         await _selection.QueueLatestAsync(() => HandleClick(clickEvent, queryType));
     }
