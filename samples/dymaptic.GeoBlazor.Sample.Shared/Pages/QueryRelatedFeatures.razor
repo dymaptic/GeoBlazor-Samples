@@ -16,7 +16,9 @@
         <Basemap>
             <PortalItem PortalItemId="00c8181753cd4673810a1ede1f52a922" />
         </Basemap>
-        <FeatureLayer @ref="_featureLayer" OutFields="@(["*"])">
+        @* The hexagons' own attributes are never read, only the related records, which the RelationshipQuery
+           requests with their own field list, so this layer names no out fields. *@
+        <FeatureLayer @ref="_featureLayer">
             <PortalItem PortalItemId="7a301e848a7c4bfcaefdac4fe98a7f99" />
         </FeatureLayer>
     </Map>
@@ -64,7 +66,7 @@
                     </table>
                 }
             </div>
-            <button style="display: @(_relatedFeatures?.Any() == true ? "block" : "none")" id="clearButton" @onclick="ClearMap" class="esri-widget">Clear Query</button>
+            <button style="display: @(_relatedFeatures?.Any() == true ? "block" : "none")" id="clearButton" @onclick="ClearSelection" class="esri-widget">Clear Query</button>
         </div>
     </CustomOverlay>
 </MapView>
@@ -81,14 +83,14 @@
     public override string Description =>
         "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates the queryRelatedFeatures " +
         "method from the ArcGIS Maps SDK for JavaScript via GeoBlazor's FeatureLayer.QueryRelatedFeatures, " +
-        "RelationshipQuery, and FeatureLayerView.SetFeatureEffect APIs. " +
+        "RelationshipQuery, and FeatureLayerView.Highlight APIs. " +
         "The page shows a 2D map of the contiguous United States at zoom level 3, rendered from an ArcGIS " +
         "Online basemap. A FeatureLayer of hexagonal aggregation cells, each representing a region containing " +
         "major US cities, is overlaid on top. " +
         "An ExpandWidget anchored in the top-right corner of the map can be opened to reveal a LegendWidget. " +
         "A custom overlay in the bottom-left corner contains a 'US Cities' panel with instructions and an " +
         "initially empty results table. When the user clicks any hexagon on the map, the page first queries " +
-        "the layer for the matching ObjectIds, marks the clicked hexagon with a feature effect on the FeatureLayerView, then " +
+        "the layer for the matching ObjectIds, highlights the clicked hexagon via the FeatureLayerView, then " +
         "issues a RelationshipQuery to retrieve the related city records (NAME and SUM_POPULATION) and " +
         "renders them as rows in the table. A 'Clear Query' button below the table removes the highlight and " +
         "empties the results. " +
@@ -97,19 +99,35 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
+        // A click costs a query, a highlight and a related-feature query, so the next click can arrive first.
+        // Queue the newest click and run one at a time, so the highlight and the table always describe the same
+        // hexagon.
+        await _selection.QueueLatestAsync(() => SelectAsync(clickEvent.MapPoint));
+    }
+
+    private Task ClearSelection()
+    {
+        return _selection.QueueLatestAsync(ClearMap);
+    }
+
+    private async Task SelectAsync(Point point)
+    {
         await ClearMap();
-        await QueryFeatures(clickEvent.MapPoint);
+        await QueryFeatures(point);
     }
 
     private async Task ClearMap()
     {
-        if (_highlighted)
-        {
-            await ((FeatureLayerView)_featureLayer!.LayerView!).SetFeatureEffect(null);
-            _highlighted = false;
-        }
-
+        // The handle is detached before the await, so an overlapping clear cannot null a handle a later
+        // click has already published.
+        ResourceHandle? cleared = _highlight;
+        _highlight = null;
         _relatedFeatures = null;
+
+        if (cleared is not null)
+        {
+            await cleared.Remove();
+        }
     }
 
     private async Task QueryFeatures(Point point)
@@ -117,7 +135,6 @@
         var query = new Query
         {
             Geometry = point,
-            OutFields = ["*"],
             SpatialRelationship = RestSpatialRelationship.Intersects,
             ReturnGeometry = false
         };
@@ -130,11 +147,17 @@
 
         var layerView = (FeatureLayerView)_featureLayer!.LayerView!;
 
-        // FeatureLayerView no longer exposes Highlight, so a feature effect marks the selected features instead
-        await layerView.SetFeatureEffect(new FeatureEffect(
-            filter: new LayerFeatureFilter(ObjectIds: objectIds),
-            includedEffect: "bloom(2, 1px, 0.1)"));
-        _highlighted = true;
+        // A highlight handle is independent of every other one, so each handle must be removed when it is cleared
+        // or replaced: nothing else takes the styling back. The selected hexagons keep their default highlight
+        // until then and nothing else on the layer is touched.
+        ResourceHandle? newHighlight = await layerView.Highlight(objectIds);
+        ResourceHandle? replacedHighlight = _highlight;
+        _highlight = newHighlight;
+
+        if (replacedHighlight is not null)
+        {
+            await replacedHighlight.Remove();
+        }
 
         var relationshipQuery = new RelationshipQuery
         {
@@ -146,7 +169,8 @@
         _relatedFeatures = await _featureLayer.QueryRelatedFeatures(relationshipQuery);
     }
 
+    private readonly SelectionCoordinator _selection = new();
     private FeatureLayer? _featureLayer;
-    private bool _highlighted;
+    private ResourceHandle? _highlight;
     Dictionary<string, FeatureSet>? _relatedFeatures;
 }

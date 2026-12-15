@@ -71,17 +71,17 @@
             {
                 await sublayer.SetPopupEnabled(false);
             }
-            
+
             _worldImageryPopupsDisabled = true;
         }
-        
+
         if (createEvent.Layer?.Id == _tileLayer?.Id && !_tilePopupsDisabled)
         {
             foreach (Sublayer sublayer in _tileLayer!.Sublayers!)
             {
                 await sublayer.SetPopupEnabled(false);
             }
-            
+
             _tilePopupsDisabled = true;
         }
     }
@@ -95,7 +95,7 @@
             {
                 Geometry = _mapView!.Center,
                 ReturnGeometry = true,
-                OutFields = ["*"]
+                // The country is only drawn and zoomed to, so the query names no out fields.
             };
 
             await _selection.QueueLatestAsync(() => HighlightCountry(query));
@@ -108,7 +108,7 @@
         {
             Geometry = clickEvent.MapPoint,
             ReturnGeometry = true,
-            OutFields = ["*"]
+            // The country is only drawn and zoomed to, so the query names no out fields.
         };
 
         // Clicks arrive faster than the country query and graphics swap finish. Queue the newest click so two

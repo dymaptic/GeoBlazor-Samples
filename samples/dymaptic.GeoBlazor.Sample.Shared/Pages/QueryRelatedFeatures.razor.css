@@ -18,3 +18,34 @@
 #clearButton {
     margin-top: 5px;
 }
+
+/* `body table th` in site.css sets 1.25rem with 0.65rem cell padding, which clips the
+   SUM_POPULATION header and wraps ordinary city names inside this 300px panel. The table takes
+   a compact size suited to the widget instead. */
+#queryResults table {
+    width: 100%;
+}
+
+#queryResults th,
+#queryResults td {
+    font-size: 0.85rem;
+    line-height: 1.2rem;
+    padding: 2px 6px 2px 0;
+    text-align: left;
+    vertical-align: top;
+}
+
+#queryResults th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* The population column keeps its own width and its own right edge, so the name column takes
+   what is left and the numbers line up with the panel. */
+#queryResults th:last-child,
+#queryResults td:last-child {
+    width: 1%;
+    padding-right: 0;
+    text-align: right;
+    white-space: nowrap;
+}
