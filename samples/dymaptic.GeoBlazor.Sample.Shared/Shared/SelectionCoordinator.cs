@@ -9,49 +9,79 @@ namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 ///     Selection costs several round trips (hit test, query, highlight), which run slower in V5 than in V4. A
 ///     second click can therefore start before the first selection finishes. <see cref="QueueLatestAsync" /> runs
 ///     one request at a time and keeps only the newest request that arrived during the run, so the page ends on the
-///     feature the user clicked last. The highlight methods serialize the handle swap: ArcGIS reference-counts
-///     highlights, so the new handle is recorded before the old one is removed and no handle is orphaned.
+///     feature the user clicked last. A superseded request completes immediately; its work runs only if nothing
+///     newer replaced it. The highlight methods serialize the handle swap: ArcGIS reference-counts highlights, so
+///     the new handle is recorded before the old one is removed and no handle is orphaned.
 /// </remarks>
-public sealed class SelectionCoordinator
+internal sealed class SelectionCoordinator
 {
-    private readonly SemaphoreSlim _highlightLock = new(1, 1);
-    private Func<Task>? _pending;
-    private ResourceHandle? _highlightHandle;
-    private bool _queueRunning;
+    internal SelectionCoordinator(Func<ResourceHandle, Task>? removeHandle = null)
+    {
+        _removeHandle = removeHandle ?? (handle => handle.Remove());
+    }
 
     /// <summary>
     ///     Runs <paramref name="work" /> one request at a time. A request that arrives while another is running
-    ///     replaces any earlier waiting request, so only the newest one runs next.
+    ///     replaces any earlier waiting request, so only the newest one runs next. A fault is logged and does not
+    ///     stop the queue, so a newer waiting request still runs.
     /// </summary>
     public async Task QueueLatestAsync(Func<Task> work)
     {
-        _pending = work;
-
-        if (_queueRunning)
+        lock (_queueGate)
         {
-            return;
-        }
+            _pending = work;
 
-        _queueRunning = true;
+            if (_queueRunning)
+            {
+                return;
+            }
+
+            _queueRunning = true;
+        }
 
         try
         {
-            while (_pending is not null)
+            while (true)
             {
-                Func<Task> next = _pending;
-                _pending = null;
-                await next();
+                Func<Task>? next;
+
+                lock (_queueGate)
+                {
+                    next = _pending;
+                    _pending = null;
+
+                    if (next is null)
+                    {
+                        _queueRunning = false;
+                        return;
+                    }
+                }
+
+                try
+                {
+                    await next();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine(ex);
+                }
             }
         }
-        finally
+        catch
         {
-            _queueRunning = false;
+            lock (_queueGate)
+            {
+                _queueRunning = false;
+            }
+
+            throw;
         }
     }
 
     /// <summary>
     ///     Creates the next highlight and replaces the current one, serializing the swap so overlapping selections
-    ///     cannot both see no current handle and each leave a stray highlight behind.
+    ///     cannot both see no current handle and each leave a stray highlight behind. A handle whose removal fails
+    ///     is kept and retried on the next clear or replacement.
     /// </summary>
     public async Task ReplaceHighlightAsync(Func<Task<ResourceHandle?>> createHighlight)
     {
@@ -62,10 +92,11 @@ public sealed class SelectionCoordinator
             ResourceHandle? newHandle = await createHighlight();
             ResourceHandle? oldHandle = _highlightHandle;
             _highlightHandle = newHandle;
+            await RetryStaleHandlesAsync();
 
             if (oldHandle is not null)
             {
-                await oldHandle.Remove();
+                await TryRemoveAsync(oldHandle);
             }
         }
         finally
@@ -75,7 +106,7 @@ public sealed class SelectionCoordinator
     }
 
     /// <summary>
-    ///     Removes the current highlight, if any.
+    ///     Removes the current highlight, if any, and retries any earlier handle whose removal failed.
     /// </summary>
     public async Task ClearHighlightAsync()
     {
@@ -85,10 +116,11 @@ public sealed class SelectionCoordinator
         {
             ResourceHandle? handle = _highlightHandle;
             _highlightHandle = null;
+            await RetryStaleHandlesAsync();
 
             if (handle is not null)
             {
-                await handle.Remove();
+                await TryRemoveAsync(handle);
             }
         }
         finally
@@ -96,4 +128,41 @@ public sealed class SelectionCoordinator
             _highlightLock.Release();
         }
     }
+
+    private async Task TryRemoveAsync(ResourceHandle handle)
+    {
+        try
+        {
+            await _removeHandle(handle);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            _staleHandles.Add(handle);
+        }
+    }
+
+    private async Task RetryStaleHandlesAsync()
+    {
+        if (_staleHandles.Count == 0)
+        {
+            return;
+        }
+
+        ResourceHandle[] stale = [.. _staleHandles];
+        _staleHandles.Clear();
+
+        foreach (ResourceHandle handle in stale)
+        {
+            await TryRemoveAsync(handle);
+        }
+    }
+
+    private readonly object _queueGate = new();
+    private readonly SemaphoreSlim _highlightLock = new(1, 1);
+    private readonly Func<ResourceHandle, Task> _removeHandle;
+    private readonly List<ResourceHandle> _staleHandles = [];
+    private Func<Task>? _pending;
+    private ResourceHandle? _highlightHandle;
+    private bool _queueRunning;
 }

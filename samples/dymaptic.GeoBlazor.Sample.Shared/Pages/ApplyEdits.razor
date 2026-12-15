@@ -92,6 +92,11 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
+        if (_templateMode)
+        {
+            return;
+        }
+
         // Clicks arrive faster than a selection finishes: each one costs a hit test, a query, and a highlight. Two
         // selections in flight at once both see no highlight to remove and both create one, so the earlier highlight
         // is never removed and several features stay selected. Queue the latest click instead, and run one selection
@@ -101,8 +106,19 @@
 
     private async Task HandleClick(ClickEvent clickEvent)
     {
+        if (_templateMode)
+        {
+            return;
+        }
+
         await UnselectFeature();
         string cursor = await _mapView!.GetCursor();
+
+        if (_templateMode)
+        {
+            return;
+        }
+
         if (cursor != "crosshair")
         {
             ViewHitTestResult hitTestResult = (await _mapView.HitTest(clickEvent))!;
@@ -140,10 +156,15 @@
         query.OutFields = ["*"];
         query.ReturnGeometry = true;
         FeatureSet? queryResult = await _featureLayer.QueryFeatures(query);
-        if (queryResult?.Features is not null && queryResult.Features.Any())
+        if (queryResult?.Features is not null && queryResult.Features.Any() && !_templateMode)
         {
             _editFeature = queryResult.Features[0];
             await _form!.SetFeature(_editFeature);
+
+            if (_templateMode)
+            {
+                return;
+            }
 
             await _selection.ReplaceHighlightAsync(
                 () => ((FeatureLayerView)_featureLayer.LayerView!).Highlight(_editFeature));
@@ -160,6 +181,7 @@
         }
 
         AttributesDictionary attributes = prototype.Attributes;
+        _templateMode = true;
         await UnselectFeature();
         await _mapView!.SetCursor("crosshair");
         await _mapView.AddReactiveListener<ClickEvent?>("click", async clickEvent =>
@@ -173,6 +195,7 @@
                 #pragma warning restore BL0005
                 _editFeature = new Graphic(point);
                 await _editFeature.Attributes.AddOrUpdate("IncidentType", attributes["IncidentType"]!);
+                _templateMode = false;
                 var edits = new EditingEdits
                 {
                     AddFeatures = [_editFeature]
@@ -182,6 +205,7 @@
             }
             else
             {
+                _templateMode = false;
                 Console.WriteLine("event.mapPoint is not defined");
             }
         }, true);
@@ -275,6 +299,7 @@
     private FeatureLayer? _featureLayer;
     private FeatureFormWidget? _form;
     private Graphic? _editFeature;
+    private bool _templateMode;
     private string _addFeatureDivDisplayStyle = "block";
     private string _attributeEditingDisplayStyle = "none";
     private CustomOverlay? _sidebar;

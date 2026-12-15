@@ -68,13 +68,18 @@ public partial class StyledGeoJSONLayers
     {
         try
         {
-            if (feature.Layer is not GeoJSONLayer)
+            if (feature.Layer is not GeoJSONLayer layer || layer.Visible != true)
             {
-                Console.WriteLine($"Feature layer is not a GeoJSONLayer. Graphic: {JsonSerializer.Serialize(feature)}");
+                if (feature.Layer is not GeoJSONLayer)
+                {
+                    Console.WriteLine($"Feature layer is not a GeoJSONLayer. Graphic: {JsonSerializer.Serialize(feature)}");
+                }
+
+                await _selection.ClearHighlightAsync();
                 return;
             }
 
-            GeoJSONLayerView layerView = _layerViews[(GeoJSONLayer)feature.Layer!];
+            GeoJSONLayerView layerView = _layerViews[layer];
             await _selection.ReplaceHighlightAsync(() => layerView.Highlight(feature));
             // create a buffer around the feature geometry
             Polygon buffer = (await GeometryEngine.GeodesicBuffer(feature.Geometry!, 100))!;
