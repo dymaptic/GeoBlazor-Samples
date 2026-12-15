@@ -133,6 +133,29 @@ public class CodeHighlightingTests
     }
 
     [TestMethod]
+    public void RazorHtmlTagsAndAttributeNamesAreColored()
+    {
+        const string code = """
+                            <h1>Scene Root</h1>
+                            <div class="spaced-row">
+                                <button disabled="@(!_rendered)" @onclick="FlyToPoint">Center</button>
+                            </div>
+                            <p class="instructions">A <code>Scene</code> renders</p>
+                            """;
+
+        string html = CodeHighlighter.Highlight(code, "razor");
+
+        Assert.Contains("<span class=\"tok-delimiter\">&lt;</span><span class=\"tok-tag\">h1</span><span class=\"tok-delimiter\">&gt;</span>", html);
+        Assert.Contains("<span class=\"tok-delimiter\">&lt;</span><span class=\"tok-tag\">div</span> <span class=\"tok-attribute\">class</span>", html);
+        Assert.Contains("<span class=\"tok-delimiter\">&lt;</span><span class=\"tok-tag\">button</span> <span class=\"tok-attribute\">disabled</span>", html);
+        Assert.Contains("<span class=\"tok-delimiter\">&lt;</span><span class=\"tok-tag\">p</span> <span class=\"tok-attribute\">class</span>", html);
+        Assert.Contains("<span class=\"tok-delimiter\">&lt;</span><span class=\"tok-tag\">code</span><span class=\"tok-delimiter\">&gt;</span>", html);
+        Assert.Contains("<span class=\"tok-delimiter\">&lt;/</span><span class=\"tok-tag\">h1</span><span class=\"tok-delimiter\">&gt;</span>", html);
+        Assert.Contains("<span class=\"tok-razor\">@onclick</span>", html);
+        AssertUnchanged(code, html);
+    }
+
+    [TestMethod]
     public void RazorUnterminatedTagWithRepeatedExpressionsStaysFast()
     {
         const int expressionCount = 25;

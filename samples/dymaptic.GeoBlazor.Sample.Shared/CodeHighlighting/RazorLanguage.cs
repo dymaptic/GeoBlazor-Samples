@@ -73,9 +73,10 @@ public sealed class RazorLanguage : ILanguage
     // A Razor expression in a quoted value can contain its own quoted strings, as in
     // Ground="@("world-elevation")". Allow @(...) to carry quoted strings and nested calls
     // without closing the attribute early. The nesting is expanded to three levels; deeper
-    // expressions remain a known limit.
+    // expressions remain a known limit. Parentheses inside character classes are escaped so
+    // ColorCode's capture counter does not mistake them for capture groups.
     private const string AttributeValue = """
-        "(?:[^"@]|@\((?:[^()"']|"[^"]*"|'[^']*'|\((?:[^()"']|"[^"]*"|'[^']*'|\((?:[^()"']|"[^"]*"|'[^']*')*\))*\))*\)|@(?!\())*"
+        "(?:[^"@]|@\((?:[^\(\"']|"[^"]*"|'[^']*'|\((?:[^\(\"']|"[^"]*"|'[^']*'|\((?:[^\(\"']|"[^"]*"|'[^']*')*\))*\))*\)|@(?!\())*"
         | '[^']*'
         | [^\s"'>/]+
         """;
