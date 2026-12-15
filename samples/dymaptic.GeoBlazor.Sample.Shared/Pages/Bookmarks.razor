@@ -131,7 +131,7 @@
         var featureEffect = new FeatureEffect("grayscale(100%) opacity(30%)",
             filter: new LayerFeatureFilter(Where: $"Name = '{hurricaneName!.ToUpper()}'"));
 
-        // Awaited rather than discarded, so a failed call surfaces instead of vanishing.
+        // A failed effect call should surface rather than vanish, which is what discarding the task did.
         await _layerView.SetFeatureEffect(featureEffect);
     }
 

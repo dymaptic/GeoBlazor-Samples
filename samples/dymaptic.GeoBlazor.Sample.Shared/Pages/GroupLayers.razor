@@ -95,7 +95,7 @@
             {
                 Geometry = _mapView!.Center,
                 ReturnGeometry = true,
-                // No OutFields: the country is only drawn and zoomed to, never read.
+                // The country is only drawn and zoomed to, so the query names no out fields.
             };
 
             await HighlightCountry(query);
@@ -108,7 +108,7 @@
         {
             Geometry = clickEvent.MapPoint,
             ReturnGeometry = true,
-            // No OutFields: the country is only drawn and zoomed to, never read.
+            // The country is only drawn and zoomed to, so the query names no out fields.
         };
 
         await HighlightCountry(query);

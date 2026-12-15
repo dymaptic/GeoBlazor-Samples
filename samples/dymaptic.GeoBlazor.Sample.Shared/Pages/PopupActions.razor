@@ -83,8 +83,10 @@
         
     }
 
-    private static ActionButton CreateMeasureAction() =>
-        new(title: MeasureTitle, image: MeasureImage, actionId: MeasureActionId);
+    private static ActionButton CreateMeasureAction()
+    {
+        return new ActionButton(title: MeasureTitle, image: MeasureImage, actionId: MeasureActionId);
+    }
 
     private const string TrailRunTitle = "Trail Run";
     private const string MeasureTitle = "Measure Length";

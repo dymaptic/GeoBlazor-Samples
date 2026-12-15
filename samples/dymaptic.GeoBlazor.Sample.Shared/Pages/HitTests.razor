@@ -92,7 +92,7 @@
                 };
             ViewHitTestResult? result = await _mapView!.HitTest(new ScreenPoint(x, y), options);
             Graphic? graphic = result?.Results.OfType<GraphicHit>().FirstOrDefault()?.Graphic;
-            if (graphic?.Attributes != null)
+            if (graphic?.Attributes is not null)
             {
                 graphic.Attributes.TryGetValue("NAME", out object? name);
                 var newName = name?.ToString();
@@ -140,8 +140,8 @@
     }
 
     // A highlight handle is independent of every other one: removing it takes back the orange styling it
-    // applied and nothing else. Leaving a storm therefore clears that storm alone, so there is no way for the
-    // whole layer to flash the way a feature effect did when it was cleared to null and re-applied.
+    // applied and nothing else, so leaving a storm clears that storm alone and the rest of the layer is
+    // never restyled.
     private async Task ClearHighlight()
     {
         // The storm identity is cleared even when there is no handle to remove, so a highlight that never
@@ -157,7 +157,8 @@
     private const string StormHighlightName = "storm";
 
     // ArcGIS 5 keeps highlight styling in the view's named highlights collection rather than in a single set of
-    // view options, and FeatureLayerView.Highlight picks the entry by name.
+    // view options, and FeatureLayerView.Highlight picks the entry by name. Assigning the collection replaces the
+    // view's built-in "default" and "temporary" entries; this page opens no popup, so neither is needed here.
     private readonly IReadOnlyList<HighlightOptions> _highlights =
         [new HighlightOptions(name: StormHighlightName, color: new MapColor("orange"))];
 

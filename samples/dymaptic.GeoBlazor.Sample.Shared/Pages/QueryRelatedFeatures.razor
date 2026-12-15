@@ -16,8 +16,8 @@
         <Basemap>
             <PortalItem PortalItemId="00c8181753cd4673810a1ede1f52a922" />
         </Basemap>
-        @* No OutFields: the hexagons' own attributes are never read, only the related records, which the
-           RelationshipQuery requests with their own field list. *@
+        @* The hexagons' own attributes are never read, only the related records, which the RelationshipQuery
+           requests with their own field list, so this layer names no out fields. *@
         <FeatureLayer @ref="_featureLayer">
             <PortalItem PortalItemId="7a301e848a7c4bfcaefdac4fe98a7f99" />
         </FeatureLayer>
@@ -105,13 +105,16 @@
 
     private async Task ClearMap()
     {
-        if (_highlight != null)
-        {
-            await _highlight.Remove();
-            _highlight = null;
-        }
-
+        // The handle is detached before the await, so an overlapping clear cannot null a handle a later
+        // click has already published.
+        ResourceHandle? cleared = _highlight;
+        _highlight = null;
         _relatedFeatures = null;
+
+        if (cleared is not null)
+        {
+            await cleared.Remove();
+        }
     }
 
     private async Task QueryFeatures(Point point)
@@ -139,7 +142,7 @@
         ResourceHandle? replacedHighlight = _highlight;
         _highlight = newHighlight;
 
-        if (replacedHighlight != null)
+        if (replacedHighlight is not null)
         {
             await replacedHighlight.Remove();
         }
