@@ -79,12 +79,13 @@ public partial class StyledGeoJSONLayers
                 return;
             }
 
-            int generation = SelectionState.BeginSelection(layer);
             GeoJSONLayerView layerView = _layerViews[layer];
+            int generation;
 
             try
             {
-                await SelectionState.ReplaceHighlightAsync(layer, () => layerView.Highlight(feature));
+                generation = await SelectionState.ReplaceHighlightAsync(layer,
+                    () => layerView.Highlight(feature));
             }
             catch (Exception e)
             {

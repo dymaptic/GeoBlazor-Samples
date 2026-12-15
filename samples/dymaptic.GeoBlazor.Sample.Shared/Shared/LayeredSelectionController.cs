@@ -15,30 +15,35 @@ internal sealed class LayeredSelectionController
 
     internal object? ActiveLayer => _activeLayer;
 
-    internal int BeginSelection(object layer)
-    {
-        _activeLayer = layer;
-        return _generation;
-    }
-
     internal bool IsStale(int generation)
     {
         return generation != _generation;
     }
 
-    internal async Task ReplaceHighlightAsync(object layer, Func<Task<ResourceHandle?>> createHighlight)
+    internal async Task<int> ReplaceHighlightAsync(object layer, Func<Task<ResourceHandle?>> createHighlight)
     {
         _activeLayer = layer;
+        int generation = _generation;
 
         try
         {
             await _coordinator.ReplaceHighlightAsync(createHighlight);
         }
-        catch
+        catch (Exception highlightException)
         {
-            await ClearAsync();
+            try
+            {
+                await ClearAsync();
+            }
+            catch (Exception cleanupException)
+            {
+                throw new AggregateException(highlightException, cleanupException);
+            }
+
             throw;
         }
+
+        return generation;
     }
 
     internal async Task ClearAsync()

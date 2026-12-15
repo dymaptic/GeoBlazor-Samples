@@ -25,8 +25,10 @@ public class LayeredSelectionControllerTests
         object layerA = new();
         object layerB = new();
 
-        await controller.ReplaceHighlightAsync(layerA, () => Task.FromResult<ResourceHandle?>(handleA));
+        int generationA = await controller.ReplaceHighlightAsync(layerA,
+            () => Task.FromResult<ResourceHandle?>(handleA));
         Assert.AreSame(layerA, controller.ActiveLayer);
+        Assert.IsFalse(controller.IsStale(generationA));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             controller.ReplaceHighlightAsync(layerB, () => throw new InvalidOperationException("create failed")));
@@ -34,6 +36,22 @@ public class LayeredSelectionControllerTests
         CollectionAssert.AreEqual(new[] { handleA }, removed);
         Assert.IsNull(controller.ActiveLayer);
         Assert.AreEqual(1, popupCloses);
+    }
+
+    [TestMethod]
+    public async Task HighlightCreationAndCleanupFailuresAreBothPreserved()
+    {
+        InvalidOperationException highlightError = new("create failed");
+        InvalidOperationException popupError = new("popup failed");
+        SelectionCoordinator coordinator = new(_ => Task.CompletedTask);
+        LayeredSelectionController controller = new(coordinator, () => throw popupError);
+
+        AggregateException exception = await Assert.ThrowsAsync<AggregateException>(() =>
+            controller.ReplaceHighlightAsync(new object(), () => throw highlightError));
+
+        CollectionAssert.Contains(exception.InnerExceptions, highlightError);
+        CollectionAssert.Contains(exception.InnerExceptions, popupError);
+        Assert.IsNull(controller.ActiveLayer);
     }
 
     [TestMethod]
@@ -58,7 +76,7 @@ public class LayeredSelectionControllerTests
         TaskCompletionSource releaseB = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await controller.ReplaceHighlightAsync(layerA, () => Task.FromResult<ResourceHandle?>(handleA));
-        Task replaceB = controller.ReplaceHighlightAsync(layerB, async () =>
+        Task<int> replaceB = controller.ReplaceHighlightAsync(layerB, async () =>
         {
             await releaseB.Task;
             return handleB;
@@ -95,7 +113,7 @@ public class LayeredSelectionControllerTests
         TaskCompletionSource releaseB = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await controller.ReplaceHighlightAsync(layerA, () => Task.FromResult<ResourceHandle?>(handleA));
-        Task replaceB = controller.ReplaceHighlightAsync(layerB, async () =>
+        Task<int> replaceB = controller.ReplaceHighlightAsync(layerB, async () =>
         {
             await releaseB.Task;
             return handleB;
@@ -128,8 +146,8 @@ public class LayeredSelectionControllerTests
         });
         object layerA = new();
 
-        await controller.ReplaceHighlightAsync(layerA, () => Task.FromResult<ResourceHandle?>(handleA));
-        int generation = controller.BeginSelection(layerA);
+        int generation = await controller.ReplaceHighlightAsync(layerA,
+            () => Task.FromResult<ResourceHandle?>(handleA));
         await controller.HideLayerAsync(layerA);
 
         Assert.IsTrue(controller.IsStale(generation));
