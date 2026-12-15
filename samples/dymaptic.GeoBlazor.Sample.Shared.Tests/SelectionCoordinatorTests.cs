@@ -151,6 +151,8 @@ public class SelectionCoordinatorTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             coordinator.ReplaceHighlightAsync(() => throw new InvalidOperationException("create failed")));
+        CollectionAssert.AreEqual(new[] { first }, removed);
+
         await coordinator.ClearHighlightAsync();
 
         CollectionAssert.AreEquivalent(new[] { first, second }, removed);

@@ -92,6 +92,8 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
+        int generation = _selectionGeneration;
+
         if (_templateMode)
         {
             return;
@@ -101,14 +103,12 @@
         // selections in flight at once both see no highlight to remove and both create one, so the earlier highlight
         // is never removed and several features stay selected. Queue the latest click instead, and run one selection
         // at a time.
-        await _selection.QueueLatestAsync(() => HandleClick(clickEvent));
+        await _selection.QueueLatestAsync(() => HandleClick(clickEvent, generation));
     }
 
-    private async Task HandleClick(ClickEvent clickEvent)
+    private async Task HandleClick(ClickEvent clickEvent, int generation)
     {
-        int generation = _selectionGeneration;
-
-        if (_templateMode)
+        if (_templateMode || generation != _selectionGeneration)
         {
             return;
         }
@@ -163,9 +163,13 @@
 
     // Takes ObjectId rather than long: converting an ObjectId built from a string value to long
     // yields 0, and the service returns objectId as a string from ApplyEdits.
-    private async Task SelectFeature(ObjectId objectId, int? selectionGeneration = null)
+    private async Task SelectFeature(ObjectId objectId, int? selectionGeneration = null,
+        bool allowDuringTemplate = false)
     {
-        if (selectionGeneration is not null && (_templateMode || selectionGeneration != _selectionGeneration))
+        bool stale() => selectionGeneration is not null &&
+            ((!allowDuringTemplate && _templateMode) || selectionGeneration != _selectionGeneration);
+
+        if (stale())
         {
             return;
         }
@@ -176,7 +180,7 @@
         query.ReturnGeometry = true;
         FeatureSet? queryResult = await _featureLayer.QueryFeatures(query);
 
-        if (selectionGeneration is not null && (_templateMode || selectionGeneration != _selectionGeneration))
+        if (stale())
         {
             return;
         }
@@ -186,7 +190,7 @@
             _editFeature = queryResult.Features[0];
             await _form!.SetFeature(_editFeature);
 
-            if (selectionGeneration is not null && (_templateMode || selectionGeneration != _selectionGeneration))
+            if (stale())
             {
                 return;
             }
@@ -224,19 +228,31 @@
                 {
                     await _form!.SetFeature(null);
 
+                    if (placementGeneration != _selectionGeneration)
+                    {
+                        return;
+                    }
+
                     if (clickEvent?.MapPoint is not null)
                     {
                         Point point = clickEvent.MapPoint.Clone();
                         #pragma warning disable BL0005
                         point.Z = null;
                         #pragma warning restore BL0005
-                        _editFeature = new Graphic(point);
-                        await _editFeature.Attributes.AddOrUpdate("IncidentType", attributes["IncidentType"]!);
+                        Graphic placementGraphic = new(point);
+                        await placementGraphic.Attributes.AddOrUpdate("IncidentType", attributes["IncidentType"]!);
+
+                        if (placementGeneration != _selectionGeneration)
+                        {
+                            return;
+                        }
+
+                        _editFeature = placementGraphic;
                         var edits = new EditingEdits
                         {
-                            AddFeatures = [_editFeature]
+                            AddFeatures = [placementGraphic]
                         };
-                        await ApplyEditsToIncidents(edits);
+                        await ApplyEditsToIncidents(edits, placementGeneration);
                     }
                     else
                     {
@@ -294,19 +310,37 @@
         }
     }
 
-    private async Task ApplyEditsToIncidents(EditingEdits edits)
+    private async Task ApplyEditsToIncidents(EditingEdits edits, int? placementGeneration = null)
     {
         try
         {
             EditsResult editsResult = (await _featureLayer!.ApplyEdits(edits))!;
+
+            if (placementGeneration is not null && placementGeneration != _selectionGeneration)
+            {
+                return;
+            }
+
             await UnselectFeature();
+
+            if (placementGeneration is not null && placementGeneration != _selectionGeneration)
+            {
+                return;
+            }
 
             // Set the panel state per edit type rather than flipping the current state: flipping
             // cancels itself out if this runs twice for one submit.
             if (editsResult.AddFeatureResults.Any())
             {
                 // Load the new feature into the form so its attributes can be filled in.
-                await SelectFeature(editsResult.AddFeatureResults[0].ObjectId!);
+                await SelectFeature(editsResult.AddFeatureResults[0].ObjectId!, placementGeneration,
+                    allowDuringTemplate: true);
+
+                if (placementGeneration is not null && placementGeneration != _selectionGeneration)
+                {
+                    return;
+                }
+
                 ToggleEditingDivs("none", "block");
             }
             else if (editsResult.UpdateFeatureResults.Any() ||
