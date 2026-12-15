@@ -18,3 +18,33 @@
 #clearButton {
     margin-top: 5px;
 }
+
+/* The site keeps th and td at 1rem with a 1.75rem line height, which clips the SUM_POPULATION
+   header and wraps ordinary city names inside this 300px panel. This table sits at the size of
+   the panel's own description text instead. */
+#queryResults table {
+    width: 100%;
+}
+
+#queryResults th,
+#queryResults td {
+    font-size: 0.85rem;
+    line-height: 1.2rem;
+    padding: 2px 6px 2px 0;
+    text-align: left;
+    vertical-align: top;
+}
+
+#queryResults th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* The population column keeps its own width and the name column takes what is left, so a
+   city name is not squeezed by the width of the SUM_POPULATION heading. */
+#queryResults th:last-child,
+#queryResults td:last-child {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
