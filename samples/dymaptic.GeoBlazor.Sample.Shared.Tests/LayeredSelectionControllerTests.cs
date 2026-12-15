@@ -123,6 +123,7 @@ public class LayeredSelectionControllerTests
         releaseB.SetResult();
         await Task.WhenAll(replaceB, hideB);
 
+        Assert.IsTrue(controller.IsStale(await replaceB));
         Assert.IsNull(controller.ActiveLayer);
         CollectionAssert.AreEquivalent(new[] { handleA, handleB }, removed);
         Assert.AreEqual(1, popupCloses);
