@@ -82,6 +82,35 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
+        // Clicks arrive faster than a server query finishes: an older query could finish last and replace the
+        // newer popup features and click marker, leaving the highlight on the wrong feature. Queue the latest
+        // click instead, and run one query at a time.
+        _pendingClick = clickEvent;
+
+        if (_handlingClick)
+        {
+            return;
+        }
+
+        _handlingClick = true;
+
+        try
+        {
+            while (_pendingClick is not null)
+            {
+                ClickEvent next = _pendingClick;
+                _pendingClick = null;
+                await HandleClick(next);
+            }
+        }
+        finally
+        {
+            _handlingClick = false;
+        }
+    }
+
+    private async Task HandleClick(ClickEvent clickEvent)
+    {
         Query query = (await _featureLayer!.CreateQuery())!;
         query.Geometry = clickEvent.MapPoint;
         query.Distance = Distance;
@@ -90,7 +119,7 @@
         query.ReturnGeometry = true;
         query.ReturnQueryGeometry = true;
         query.OutFields = ["*"];
-            
+
         FeatureSet result = (await _featureLayer!.QueryFeatures(query))!;
         await _mapView!.ClearGraphics();
         Graphic pointGraphic = new(clickEvent.MapPoint, _markerSymbol);
@@ -113,6 +142,8 @@
     private MapView? _mapView;
     private PopupWidget? _popup;
     private FeatureLayer? _featureLayer;
+    private ClickEvent? _pendingClick;
+    private bool _handlingClick;
     private readonly SimpleMarkerSymbol _markerSymbol = new(new Outline(new MapColor(255, 255, 255), 1),
         new MapColor(0, 0, 139));
     private readonly SimpleFillSymbol _bufferSymbol = new(new Outline(new MapColor(255, 255, 255), 1.5),
