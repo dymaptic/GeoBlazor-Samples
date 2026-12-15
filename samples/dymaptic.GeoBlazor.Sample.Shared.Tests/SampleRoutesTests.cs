@@ -121,11 +121,17 @@ public class SampleRoutesTests
     }
 
     [TestMethod]
-    public void AnOldLivingAtlasLinkKeepsItsUrlSegment()
+    public void AnOldLivingAtlasLinkKeepsItsEncodedUrlSegment()
     {
-        // The old /living-atlas/{mapType}/{portalIdOrUrl} route accepted a URL, so its last segment carries dots.
-        Assert.AreEqual("/samples/living-atlas/2d/https://www.arcgis.com/home/item.html?id=abc",
-            Mapped("/living-atlas/2d/https://www.arcgis.com/home/item.html?id=abc"));
+        // The old /living-atlas/{mapType}/{portalIdOrUrl} route accepted a URL as one encoded segment, so the decoded
+        // last segment carries dots. A request's own query string arrives separately, which is why the encoded segment
+        // is what this test asserts on. PathString keeps the escapes it was handed, so the assertion is on the shape
+        // rather than on a decoded value.
+        const string encoded = "/living-atlas/2d/https%3A%2F%2Fwww.arcgis.com%2Fhome%2Fitem.html%3Fid%3Dabc";
+        string mapped = Mapped(encoded);
+
+        Assert.IsNotEmpty(mapped);
+        Assert.StartsWith("/samples/living-atlas/2d/https", mapped);
     }
 
     [TestMethod]

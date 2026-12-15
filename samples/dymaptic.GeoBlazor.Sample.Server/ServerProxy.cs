@@ -152,18 +152,32 @@ public static class ServerProxy
         }
 
         // The default handler tries every resolved address in turn, so a host with several records still answers when
-        // one of them is down or has no route. Dropping to the first public address alone would fail it outright.
+        // one of them is down or has no route. Dropping to the first public address alone would fail it outright, and
+        // one address that accepts a connection attempt and then says nothing must not spend the whole budget before
+        // the next one is tried, so each address gets its own.
         Exception? lastError = null;
 
         foreach (IPAddress address in allowed)
         {
+            using CancellationTokenSource attempt =
+                CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+            attempt.CancelAfter(ConnectAttemptTimeout);
+
             Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
 
             try
             {
-                await socket.ConnectAsync(new IPEndPoint(address, context.DnsEndPoint.Port), cancellationToken);
+                await socket.ConnectAsync(new IPEndPoint(address, context.DnsEndPoint.Port), attempt.Token);
 
                 return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // The caller gave up, which is not one address failing; stop here rather than trying the rest.
+                socket.Dispose();
+
+                throw;
             }
             catch (Exception exception) when (exception is SocketException or OperationCanceledException)
             {
@@ -175,8 +189,7 @@ public static class ServerProxy
         throw new HttpRequestException($"The proxy could not connect to '{context.DnsEndPoint.Host}'.", lastError);
     }
 
-    internal static bool IsPrivateAddress(IPAddress address)
-    {
+    internal static bool IsPrivateAddress(IPAddress address)    {
         if (address.IsIPv4MappedToIPv6)
         {
             address = address.MapToIPv4();
@@ -349,9 +362,12 @@ public static class ServerProxy
                 return Microsoft.AspNetCore.Http.Results.StatusCode((int)response.StatusCode);
             }
 
+            // The allow list judges the media type alone; a `charset` or other parameter must not sway it, and the
+            // relayed value keeps every parameter so a non-UTF-8 body still decodes the way the upstream meant it.
+            string mediaType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
             string contentType = response.Content.Headers.ContentType?.ToString() ?? "application/octet-stream";
 
-            if (!IsAllowedContentType(contentType))
+            if (!IsAllowedContentType(mediaType))
             {
                 if (proxyOptions.Enforce)
                 {
@@ -386,15 +402,11 @@ public static class ServerProxy
                     statusCode: StatusCodes.Status502BadGateway);
             }
 
-            // nosniff keeps the browser from deciding the type; the sandbox keeps a document the allowed host chose to
-            // send, such as an SVG or an XML error page, from running script on this origin if someone opens it.
-            context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-            context.Response.Headers["Content-Security-Policy"] = "sandbox; default-src 'none'";
-            context.Response.Headers["Content-Disposition"] = "inline";
+            ApplyRelayedResponseHeaders(context.Response);
 
             return Microsoft.AspNetCore.Http.Results.Bytes(body, contentType);
         }
-        catch (BlockedUpstreamException ex)
+        catch (Exception ex) when (IsBlockedUpstream(ex))
         {
             logger.LogWarning("Proxy refused the upstream address: {Message}", ex.Message);
 
@@ -418,6 +430,32 @@ public static class ServerProxy
                 "Proxy error: the upstream server did not answer in time.",
                 statusCode: 504);
         }
+    }
+
+    /// <summary>
+    ///     Marks a relayed response as data this origin does not vouch for. <c>nosniff</c> keeps the browser from
+    ///     deciding the type, and the sandbox keeps a document the allowed host chose to send, such as an SVG or an XML
+    ///     error page, from running script on this origin if someone opens the proxy URL directly.
+    /// </summary>
+    internal static void ApplyRelayedResponseHeaders(HttpResponse response)
+    {
+        response.Headers["X-Content-Type-Options"] = "nosniff";
+        response.Headers["Content-Security-Policy"] = "sandbox; default-src 'none'";
+        response.Headers["Content-Disposition"] = "inline";
+    }
+
+    /// <summary>
+    ///     Whether a failure came from refusing the upstream address. The socket layer wraps whatever the connect callback
+    ///     throws, so the refusal has to be found in the inner exceptions rather than only at the top.
+    /// </summary>
+    internal static bool IsBlockedUpstream(Exception? exception)
+    {
+        return exception switch
+        {
+            null => false,
+            BlockedUpstreamException => true,
+            _ => IsBlockedUpstream(exception.InnerException)
+        };
     }
 
     internal static bool IsAllowedHost(string host, SampleProxyOptions options)
@@ -481,10 +519,11 @@ public static class ServerProxy
     /// </summary>
     private static bool IsTransientException(Exception exception)
     {
+        if (IsBlockedUpstream(exception)) return false;
+
         return exception switch
         {
             TimeoutRejectedException => true,
-            BlockedUpstreamException => false,
             HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } => false,
             HttpRequestException { InnerException: SocketException { SocketErrorCode: SocketError.HostNotFound } } =>
                 false,
@@ -548,6 +587,7 @@ public static class ServerProxy
     private static readonly IPAddress WireServerAddress = IPAddress.Parse("168.63.129.16");
 
     private static readonly TimeSpan BodyTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan ConnectAttemptTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan RetryMaxDelay = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
@@ -558,5 +598,5 @@ public static class ServerProxy
     ///     Raised when every address a name resolves to is one the proxy will not connect to. It is its own type so the
     ///     retry policy can tell a refusal, which will never succeed, from a transport failure that might.
     /// </summary>
-    private sealed class BlockedUpstreamException(string message) : Exception(message);
+    internal sealed class BlockedUpstreamException(string message) : Exception(message);
 }

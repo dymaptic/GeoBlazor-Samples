@@ -131,6 +131,8 @@ else
 
     protected override void OnInitialized()
     {
+        base.OnInitialized();
+
         Uri uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
         _query = QueryHelpers.ParseQuery(uri.Query)
             .ToDictionary(q => q.Key, q => q.Value.ToString());

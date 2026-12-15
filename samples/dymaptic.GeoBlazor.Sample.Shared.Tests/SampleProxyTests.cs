@@ -1,5 +1,6 @@
 using System.Net;
 using dymaptic.GeoBlazor.Sample.Server;
+using Microsoft.AspNetCore.Http;
 
 
 namespace dymaptic.GeoBlazor.Sample.Shared.Tests;
@@ -56,6 +57,29 @@ public class SampleProxyTests
         {
             Assert.IsTrue(ServerProxy.IsPrivateAddress(IPAddress.Parse(address)), address);
         }
+    }
+
+    [TestMethod]
+    public void ARelayedResponseIsMarkedAsSandboxedData()
+    {
+        DefaultHttpContext context = new();
+
+        ServerProxy.ApplyRelayedResponseHeaders(context.Response);
+
+        Assert.AreEqual("nosniff", context.Response.Headers["X-Content-Type-Options"].ToString());
+        Assert.AreEqual("sandbox; default-src 'none'", context.Response.Headers["Content-Security-Policy"].ToString());
+        Assert.AreEqual("inline", context.Response.Headers["Content-Disposition"].ToString());
+    }
+
+    [TestMethod]
+    public void ARefusedUpstreamIsRecognizedThroughTheSocketWrappers()
+    {
+        // The socket layer wraps whatever the connect callback throws, so the refusal arrives as an inner exception.
+        Exception carrier = new HttpRequestException("wrapped", new ServerProxy.BlockedUpstreamException("refused"));
+
+        Assert.IsTrue(ServerProxy.IsBlockedUpstream(carrier));
+        Assert.IsFalse(ServerProxy.IsBlockedUpstream(new HttpRequestException("timed out")));
+        Assert.IsFalse(ServerProxy.IsBlockedUpstream(null));
     }
 
     [TestMethod]

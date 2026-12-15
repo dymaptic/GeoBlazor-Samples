@@ -36,7 +36,8 @@
             BeforeTargets="CollectPackageReferences;PrepareForBuild"
             Condition="Exists('$(GeoBlazorSamplesHostProps)')">
         <Error Condition="'$(GeoBlazorPackageVersion)' == ''"
-               Text="$(GeoBlazorSamplesHostProps) is present but GeoBlazorPackageVersion is empty. Set it in that file: a floating version would let a later deploy take a newer library without a pull request." />    </Target>
+               Text="$(GeoBlazorSamplesHostProps) is present but GeoBlazorPackageVersion is empty. Set it in that file: a floating version would let a later deploy take a newer library without a pull request." />
+    </Target>
 
     <!--
         By default, samples reference the dymaptic.GeoBlazor NuGet package with Version="*" (latest).

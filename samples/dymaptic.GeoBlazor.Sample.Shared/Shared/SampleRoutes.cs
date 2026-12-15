@@ -45,7 +45,14 @@ public static class SampleRoutes
     /// <summary>
     ///     The slug of the page currently shown, with the prefix, query, and fragment removed.
     /// </summary>
-    public static string Slug(NavigationManager navigationManager) => Slug(navigationManager.Uri);
+    /// <remarks>
+    ///     The base-relative path is what keeps a host mounted under a path base from leaving that segment ahead of the
+    ///     prefix. Every host serves at the root today, and this costs nothing.
+    /// </remarks>
+    public static string Slug(NavigationManager navigationManager)
+    {
+        return Slug(navigationManager.ToBaseRelativePath(navigationManager.Uri));
+    }
 
     /// <summary>
     ///     The slug of the page at <paramref name="uri" />, which may be absolute or base-relative.
