@@ -70,6 +70,13 @@ public sealed class RazorLanguage : ILanguage
         (9, CodeScopes.RazorTransition), (10, ScopeName.HtmlAttributeName),
         (11, ScopeName.HtmlTagDelimiter));
 
-    private const string AttributeValue = """ "[^"]*" | '[^']*' | [^\s"'>/]+ """;
+    // A Razor expression in a quoted value can contain its own quoted strings, as in
+    // Ground="@("world-elevation")". Allow @(...) to carry quoted strings and nested calls
+    // without closing the attribute early.
+    private const string AttributeValue = """
+        "(?:[^"]|@\((?:[^()"']|"[^"]*"|'[^']*'|\((?:[^()"']|"[^"]*"|'[^']*'|\((?:[^()"']|"[^"]*"|'[^']*')*\))*\))*\))*"
+        | '[^']*'
+        | [^\s"'>/]+
+        """;
     private const string EmbeddedCSharp = ScopeName.LanguagePrefix + CSharpLanguage.LanguageId;
 }

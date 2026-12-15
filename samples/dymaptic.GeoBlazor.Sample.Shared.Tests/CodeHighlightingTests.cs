@@ -69,6 +69,68 @@ public class CodeHighlightingTests
         AssertUnchanged(code, html);
     }
 
+    [TestMethod]
+    public void RazorFullyQualifiedOpeningTagIsColored()
+    {
+        const string code = """
+                            <dymaptic.GeoBlazor.Components.Scene @ref="_scene" Class="map-view">
+                            </dymaptic.GeoBlazor.Components.Scene>
+                            """;
+
+        string html = CodeHighlighter.Highlight(code, "razor");
+
+        Assert.Contains("<span class=\"tok-delimiter\">&lt;</span><span class=\"tok-tag\">dymaptic.GeoBlazor.Components.Scene</span>", html);
+        Assert.Contains("<span class=\"tok-razor\">@ref</span>", html);
+        Assert.Contains("<span class=\"tok-attribute\">Class</span>", html);
+        Assert.Contains("<span class=\"tok-string\">&quot;map-view&quot;</span>", html);
+        Assert.Contains("<span class=\"tok-delimiter\">&lt;/</span><span class=\"tok-tag\">dymaptic.GeoBlazor.Components.Scene</span>", html);
+        AssertUnchanged(code, html);
+    }
+
+    [TestMethod]
+    public void RazorMultilineTagAttributesAreColored()
+    {
+        const string code = """
+                            <FeatureLayer @ref="_layer"
+                                          Url="https://example.com"
+                                          Visible="true">
+                            </FeatureLayer>
+                            """;
+
+        string html = CodeHighlighter.Highlight(code, "razor");
+
+        Assert.Contains("<span class=\"tok-tag\">FeatureLayer</span>", html);
+        Assert.Contains("<span class=\"tok-razor\">@ref</span>", html);
+        Assert.Contains("<span class=\"tok-attribute\">Url</span>", html);
+        Assert.Contains("<span class=\"tok-string\">&quot;https://example.com&quot;</span>", html);
+        Assert.Contains("<span class=\"tok-attribute\">Visible</span>", html);
+        Assert.Contains("<span class=\"tok-string\">&quot;true&quot;</span>", html);
+        AssertUnchanged(code, html);
+    }
+
+    [TestMethod]
+    public void RazorMultilineTagWithNestedQuotesStaysColored()
+    {
+        const string code = """
+                            <dymaptic.GeoBlazor.Components.Scene @ref="_scene" Class="map-view"
+                                                                 Longitude="-118.805" Latitude="33.95" ZIndex="2000" Tilt="76"
+                                                                 QualityProfile="SceneQualityProfile.High"
+                                                                 Ground="@("world-elevation")"
+                                                                 OnViewRendered="OnViewRendered">
+                            </dymaptic.GeoBlazor.Components.Scene>
+                            """;
+
+        string html = CodeHighlighter.Highlight(code, "razor");
+
+        Assert.Contains("<span class=\"tok-tag\">dymaptic.GeoBlazor.Components.Scene</span>", html);
+        Assert.Contains("<span class=\"tok-attribute\">Longitude</span>", html);
+        Assert.Contains("<span class=\"tok-attribute\">QualityProfile</span>", html);
+        Assert.Contains("<span class=\"tok-attribute\">Ground</span>", html);
+        Assert.Contains("<span class=\"tok-string\">&quot;@(&quot;world-elevation&quot;)&quot;</span>", html);
+        Assert.Contains("<span class=\"tok-attribute\">OnViewRendered</span>", html);
+        AssertUnchanged(code, html);
+    }
+
     private static void AssertUnchanged(string code, string html)
     {
         int start = html.IndexOf("<pre>", StringComparison.Ordinal) + "<pre>".Length;
