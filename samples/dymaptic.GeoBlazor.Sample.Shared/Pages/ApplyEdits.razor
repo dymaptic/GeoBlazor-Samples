@@ -106,15 +106,23 @@
 
     private async Task HandleClick(ClickEvent clickEvent)
     {
+        int generation = _selectionGeneration;
+
         if (_templateMode)
         {
             return;
         }
 
         await UnselectFeature();
+
+        if (_templateMode || generation != _selectionGeneration)
+        {
+            return;
+        }
+
         string cursor = await _mapView!.GetCursor();
 
-        if (_templateMode)
+        if (_templateMode || generation != _selectionGeneration)
         {
             return;
         }
@@ -122,6 +130,12 @@
         if (cursor != "crosshair")
         {
             ViewHitTestResult hitTestResult = (await _mapView.HitTest(clickEvent))!;
+
+            if (_templateMode || generation != _selectionGeneration)
+            {
+                return;
+            }
+
             if (hitTestResult.Results.Length == 0)
             {
                 ToggleEditingDivs("block", "none");
@@ -141,7 +155,7 @@
 
                 if (graphicHit.Graphic.Attributes.TryGetValue(_featureLayer.ObjectIdField!, out object? value))
                 {
-                    await SelectFeature(long.Parse(value!.ToString()!));
+                    await SelectFeature(long.Parse(value!.ToString()!), generation);
                 }
             }
         }
@@ -149,19 +163,30 @@
 
     // Takes ObjectId rather than long: converting an ObjectId built from a string value to long
     // yields 0, and the service returns objectId as a string from ApplyEdits.
-    private async Task SelectFeature(ObjectId objectId)
+    private async Task SelectFeature(ObjectId objectId, int? selectionGeneration = null)
     {
+        if (selectionGeneration is not null && (_templateMode || selectionGeneration != _selectionGeneration))
+        {
+            return;
+        }
+
         Query query = (await _featureLayer!.CreateQuery())!;
         query.ObjectIds = [objectId];
         query.OutFields = ["*"];
         query.ReturnGeometry = true;
         FeatureSet? queryResult = await _featureLayer.QueryFeatures(query);
-        if (queryResult?.Features is not null && queryResult.Features.Any() && !_templateMode)
+
+        if (selectionGeneration is not null && (_templateMode || selectionGeneration != _selectionGeneration))
+        {
+            return;
+        }
+
+        if (queryResult?.Features is not null && queryResult.Features.Any())
         {
             _editFeature = queryResult.Features[0];
             await _form!.SetFeature(_editFeature);
 
-            if (_templateMode)
+            if (selectionGeneration is not null && (_templateMode || selectionGeneration != _selectionGeneration))
             {
                 return;
             }
@@ -181,34 +206,63 @@
         }
 
         AttributesDictionary attributes = prototype.Attributes;
+        int placementGeneration = ++_selectionGeneration;
         _templateMode = true;
-        await UnselectFeature();
-        await _mapView!.SetCursor("crosshair");
-        await _mapView.AddReactiveListener<ClickEvent?>("click", async clickEvent =>
+
+        try
         {
-            await _form!.SetFeature(null);
-            if (clickEvent?.MapPoint is not null)
+            await UnselectFeature();
+            await _mapView!.SetCursor("crosshair");
+            await _mapView.AddReactiveListener<ClickEvent?>("click", async clickEvent =>
             {
-                Point point = clickEvent.MapPoint.Clone();
-                #pragma warning disable BL0005
-                point.Z = null;
-                #pragma warning restore BL0005
-                _editFeature = new Graphic(point);
-                await _editFeature.Attributes.AddOrUpdate("IncidentType", attributes["IncidentType"]!);
-                _templateMode = false;
-                var edits = new EditingEdits
+                if (placementGeneration != _selectionGeneration)
                 {
-                    AddFeatures = [_editFeature]
-                };
-                await ApplyEditsToIncidents(edits);
-                await _mapView.SetCursor("auto");
-            }
-            else
+                    return;
+                }
+
+                try
+                {
+                    await _form!.SetFeature(null);
+
+                    if (clickEvent?.MapPoint is not null)
+                    {
+                        Point point = clickEvent.MapPoint.Clone();
+                        #pragma warning disable BL0005
+                        point.Z = null;
+                        #pragma warning restore BL0005
+                        _editFeature = new Graphic(point);
+                        await _editFeature.Attributes.AddOrUpdate("IncidentType", attributes["IncidentType"]!);
+                        var edits = new EditingEdits
+                        {
+                            AddFeatures = [_editFeature]
+                        };
+                        await ApplyEditsToIncidents(edits);
+                    }
+                    else
+                    {
+                        Console.WriteLine("event.mapPoint is not defined");
+                    }
+                }
+                finally
+                {
+                    if (placementGeneration == _selectionGeneration)
+                    {
+                        _templateMode = false;
+                        await _mapView.SetCursor("auto");
+                    }
+                }
+            }, true);
+        }
+        catch
+        {
+            if (placementGeneration == _selectionGeneration)
             {
                 _templateMode = false;
-                Console.WriteLine("event.mapPoint is not defined");
+                await _mapView!.SetCursor("auto");
             }
-        }, true);
+
+            throw;
+        }
     }
 
     private async Task OnFormSubmit(FeatureFormSubmitEvent submitEvent)
@@ -300,6 +354,7 @@
     private FeatureFormWidget? _form;
     private Graphic? _editFeature;
     private bool _templateMode;
+    private int _selectionGeneration;
     private string _addFeatureDivDisplayStyle = "block";
     private string _attributeEditingDisplayStyle = "none";
     private CustomOverlay? _sidebar;

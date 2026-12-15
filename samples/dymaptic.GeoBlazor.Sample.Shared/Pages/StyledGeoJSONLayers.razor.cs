@@ -68,7 +68,7 @@ public partial class StyledGeoJSONLayers
     {
         try
         {
-            if (feature.Layer is not GeoJSONLayer layer || layer.Visible != true)
+            if (feature.Layer is not GeoJSONLayer layer || layer.Visible == false)
             {
                 if (feature.Layer is not GeoJSONLayer)
                 {
@@ -76,6 +76,12 @@ public partial class StyledGeoJSONLayers
                 }
 
                 await _selection.ClearHighlightAsync();
+
+                if (_mapView is not null)
+                {
+                    await _mapView.ClosePopup();
+                }
+
                 return;
             }
 
@@ -86,7 +92,21 @@ public partial class StyledGeoJSONLayers
             await _mapView!.ClosePopup();
             await _mapView!.GoTo(_initialExtent!);
             await Task.Delay(200);
+
+            if (layer.Visible == false)
+            {
+                await _selection.ClearHighlightAsync();
+                return;
+            }
+
             await _mapView.GoTo(buffer.Extent!);
+
+            if (layer.Visible == false)
+            {
+                await _selection.ClearHighlightAsync();
+                return;
+            }
+
             await _mapView.OpenPopup(new ViewPopupOpenOptions(Features: [feature], UpdateLocationEnabled: true));
         }
         catch (Exception e)

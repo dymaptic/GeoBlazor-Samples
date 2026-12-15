@@ -126,4 +126,33 @@ public class SelectionCoordinatorTests
 
         CollectionAssert.AreEquivalent(new[] { first, second }, removed);
     }
+
+    [TestMethod]
+    public async Task StaleHandleIsRetriedEvenWhenNewHighlightCreationFails()
+    {
+        ResourceHandle first = new();
+        ResourceHandle second = new();
+        List<ResourceHandle> removed = [];
+        bool failFirstRemoval = true;
+        SelectionCoordinator coordinator = new(handle =>
+        {
+            if (failFirstRemoval && ReferenceEquals(handle, first))
+            {
+                failFirstRemoval = false;
+                throw new InvalidOperationException("remove failed");
+            }
+
+            removed.Add(handle);
+            return Task.CompletedTask;
+        });
+
+        await coordinator.ReplaceHighlightAsync(() => Task.FromResult<ResourceHandle?>(first));
+        await coordinator.ReplaceHighlightAsync(() => Task.FromResult<ResourceHandle?>(second));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            coordinator.ReplaceHighlightAsync(() => throw new InvalidOperationException("create failed")));
+        await coordinator.ClearHighlightAsync();
+
+        CollectionAssert.AreEquivalent(new[] { first, second }, removed);
+    }
 }

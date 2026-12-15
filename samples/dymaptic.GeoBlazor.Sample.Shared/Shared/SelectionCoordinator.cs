@@ -9,9 +9,10 @@ namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 ///     Selection costs several round trips (hit test, query, highlight), which run slower in V5 than in V4. A
 ///     second click can therefore start before the first selection finishes. <see cref="QueueLatestAsync" /> runs
 ///     one request at a time and keeps only the newest request that arrived during the run, so the page ends on the
-///     feature the user clicked last. A superseded request completes immediately; its work runs only if nothing
-///     newer replaced it. The highlight methods serialize the handle swap: ArcGIS reference-counts highlights, so
-///     the new handle is recorded before the old one is removed and no handle is orphaned.
+///     feature the user clicked last. A call that arrives while another request is running returns once its work
+///     is queued; only the newest waiting request runs next. The highlight methods serialize the handle swap: ArcGIS
+///     reference-counts highlights, so the new handle is recorded before the old one is removed and no handle is
+///     orphaned.
 /// </remarks>
 internal sealed class SelectionCoordinator
 {
@@ -89,10 +90,10 @@ internal sealed class SelectionCoordinator
 
         try
         {
+            await RetryStaleHandlesAsync();
             ResourceHandle? newHandle = await createHighlight();
             ResourceHandle? oldHandle = _highlightHandle;
             _highlightHandle = newHandle;
-            await RetryStaleHandlesAsync();
 
             if (oldHandle is not null)
             {
