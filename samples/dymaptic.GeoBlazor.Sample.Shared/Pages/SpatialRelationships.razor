@@ -116,7 +116,8 @@
         }
 
         // Remove the oldest graphic when a draw completes: rectangle and circle creation start at the
-        // `active` state in ArcGIS 5.x without a `start` state, so a `start`-only removal skips them.
+        // `active` state in ArcGIS 5.x without a `start` state, so a `start`-only removal skips them. Waiting
+        // for the completed draw also leaves both shapes in place when the user cancels one.
         if (_currentGraphics.Count > 0)
         {
             Graphic first = _currentGraphics[0];
