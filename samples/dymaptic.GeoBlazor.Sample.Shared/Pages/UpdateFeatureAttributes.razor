@@ -72,8 +72,10 @@
 
     public override List<NavMenu.PageLink> PageLinks =>
     [
-        new("https://developers.arcgis.com/javascript/latest/sample-code/editing-groupedfeatureform/", "ArcGIS Maps SDK for JavaScript"),
-        new("https://www.arcgis.com/home/item.html?id=449887ea7d60429fbf6f0c67881f2758", "Building Damage Assessments")
+        new("https://developers.arcgis.com/javascript/latest/sample-code/editing-groupedfeatureform/",
+            "ArcGIS Maps SDK for JavaScript"),
+        new("https://www.arcgis.com/home/item.html?id=449887ea7d60429fbf6f0c67881f2758",
+            "Building Damage Assessments")
     ];
 
     public override string Description =>
@@ -91,12 +93,34 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
-        if (_highlightHandle is not null)
+        // Clicks arrive faster than a selection finishes: each one costs a hit test, a query, and a highlight. Two
+        // selections in flight at once both see no highlight to remove and both create one, so the earlier highlight
+        // is never removed and several features stay selected. Queue the latest click instead, and run one selection
+        // at a time.
+        _pendingClick = clickEvent;
+        if (_handlingClick)
         {
-            await _highlightHandle.Remove();
-            _highlightHandle = null;
+            return;
         }
 
+        _handlingClick = true;
+        try
+        {
+            while (_pendingClick is not null)
+            {
+                ClickEvent next = _pendingClick;
+                _pendingClick = null;
+                await HandleClick(next);
+            }
+        }
+        finally
+        {
+            _handlingClick = false;
+        }
+    }
+
+    private async Task HandleClick(ClickEvent clickEvent)
+    {
         // Hit-test only the editable layer, so a basemap feature under the cursor is never picked.
         HitTestOptions options = new() { Include = [_featureLayer!] };
         ViewHitTestResult hitTest = (await _mapView!.HitTest(clickEvent, options))!;
@@ -104,15 +128,17 @@
             .FirstOrDefault(h => h.LayerId == _featureLayer!.Id);
 
         // The layer loads from a portal item, so the object ID field is read from the loaded layer rather than set
-        // here. The attribute arrives as a number, which an ObjectId cast from object cannot convert.
-        string? objectIdField = await _featureLayer!.GetObjectIdField();
-        if (graphicHit is not null && objectIdField is not null &&
-            graphicHit.Graphic.Attributes.TryGetValue(objectIdField, out object? value) && value is not null)
+        // here. The attribute arrives as a number, which an ObjectId cast from object cannot convert. The field name
+        // does not change after the layer loads, so it is read once rather than on every click.
+        _objectIdField ??= await _featureLayer!.GetObjectIdField();
+        if (graphicHit is not null && _objectIdField is not null &&
+            graphicHit.Graphic.Attributes.TryGetValue(_objectIdField, out object? value) && value is not null)
         {
             await SelectFeature(long.Parse(value.ToString()!));
         }
         else
         {
+            await ClearHighlight();
             HideUpdate();
         }
     }
@@ -128,8 +154,30 @@
         {
             _editFeature = results.Features[0];
             await _form!.SetFeature(_editFeature);
-            _highlightHandle = await ((FeatureLayerView)_featureLayer!.LayerView!).Highlight(_editFeature);
+
+            // ArcGIS reference-counts highlights, so the new handle is recorded before the old one is released. That
+            // order is what makes the swap safe: nothing between reading the field and writing it can let a second
+            // selection orphan the handle that is being replaced.
+            ResourceHandle? newHandle = await ((FeatureLayerView)_featureLayer!.LayerView!).Highlight(_editFeature);
+            ResourceHandle? oldHandle = _highlightHandle;
+            _highlightHandle = newHandle;
+            if (oldHandle is not null)
+            {
+                await oldHandle.Remove();
+            }
+
             ShowUpdate();
+        }
+    }
+
+    private async Task ClearHighlight()
+    {
+        ResourceHandle? handle = _highlightHandle;
+        _highlightHandle = null;
+
+        if (handle is not null)
+        {
+            await handle.Remove();
         }
     }
     
@@ -172,9 +220,14 @@
         try
         {
             EditsResult editsResult = (await _featureLayer!.ApplyEdits(edits))!;
-            if (editsResult.AddFeatureResults.Any())
+
+            // The edit only updates features, so its results are in UpdateFeatureResults, never in AddFeatureResults.
+            // The feature is already selected, highlighted, and shown in the form, so a successful save needs no
+            // re-selection; only a rejected one needs to be reported.
+            FeatureEditResult? updated = editsResult.UpdateFeatureResults?.FirstOrDefault();
+            if (updated?.Error is not null)
             {
-                await SelectFeature(editsResult.AddFeatureResults[0].ObjectId!);
+                Console.WriteLine($"The update was rejected: {updated.Error.Message}");
             }
         }
         catch (Exception ex)
@@ -198,6 +251,9 @@
     private ResourceHandle? _highlightHandle;
     private FeatureFormWidget? _form;
     private Graphic? _editFeature;
+    private ClickEvent? _pendingClick;
+    private string? _objectIdField;
+    private bool _handlingClick;
     private string _hiddenClass = "esri-hidden";
     private string _infoHiddenClass = string.Empty;
 }
