@@ -242,25 +242,18 @@
 
     private async Task OnCellPointerOver(TableInteractionCellPointeroverEvent pointeroverEvent)
     {
-        if (_onRowOverHighlight is not null)
-        {
-            await _onRowOverHighlight.Remove();
-        }
+        Graphic? feature = pointeroverEvent.Feature;
 
-        if (pointeroverEvent.Feature is null)
-        {
-            return;
-        }
-
-        _onRowOverHighlight = await _layerView!.Highlight(pointeroverEvent.Feature!);
+        // Rapid row hover events overlap the highlight round trip. Queue the newest event and serialize the handle
+        // swap so the table can never leave more than one row highlight behind.
+        await _hoverSelection.QueueLatestAsync(() => feature is null
+            ? _hoverSelection.ClearHighlightAsync()
+            : _hoverSelection.ReplaceHighlightAsync(() => _layerView!.Highlight(feature)));
     }
 
     private async Task OnCellPointerOut(TableInteractionCellPointeroutEvent pointeroutEvent)
     {
-        if (_onRowOverHighlight is not null)
-        {
-            await _onRowOverHighlight.Remove();
-        }
+        await _hoverSelection.QueueLatestAsync(() => _hoverSelection.ClearHighlightAsync());
     }
 
     private MapView? _mapView;
@@ -273,7 +266,7 @@
     private GraphicsLayer? _polygonGraphicsLayer;
     private FeatureTableWidget? _featureTable;
     private FeatureLayerView? _layerView;
+    private readonly SelectionCoordinator _hoverSelection = new();
     private readonly List<ObjectId> _selectedObjectIds = [];
     private readonly List<Geometry> _drawnGeometries = [];
-    ResourceHandle? _onRowOverHighlight;
 }

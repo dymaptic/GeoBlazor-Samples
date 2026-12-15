@@ -59,58 +59,119 @@ public partial class StyledGeoJSONLayers
 
     private async Task GoToLocation(Graphic feature)
     {
+        // Button clicks can arrive before the previous zoom and highlight finish. Queue the newest click and
+        // serialize the highlight swap so rapid clicks cannot orphan a highlight handle.
+        await _selection.QueueLatestAsync(() => ShowFeature(feature));
+    }
+
+    private async Task ShowFeature(Graphic feature)
+    {
         try
         {
-            if (_highlightHandle is not null)
+            if (feature.Layer is not GeoJSONLayer layer || layer.Visible == false)
             {
-                await _highlightHandle.Remove();
-            }
+                if (feature.Layer is not GeoJSONLayer)
+                {
+                    Console.WriteLine($"Feature layer is not a GeoJSONLayer. Graphic: {JsonSerializer.Serialize(feature)}");
+                }
 
-            if (feature.Layer is not GeoJSONLayer)
-            {
-                Console.WriteLine($"Feature layer is not a GeoJSONLayer. Graphic: {JsonSerializer.Serialize(feature)}");
+                await SelectionState.ClearAsync();
                 return;
             }
 
-            GeoJSONLayerView layerView = _layerViews[(GeoJSONLayer)feature.Layer!];
-            _highlightHandle = await layerView.Highlight(feature);
+            GeoJSONLayerView layerView = _layerViews[layer];
+            int generation;
+
+            try
+            {
+                generation = await SelectionState.ReplaceHighlightAsync(layer,
+                    () => layerView.Highlight(feature));
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                return;
+            }
+
+            if (SelectionState.IsStale(generation))
+            {
+                await SelectionState.ClearAsync();
+                return;
+            }
+
             // create a buffer around the feature geometry
             Polygon buffer = (await GeometryEngine.GeodesicBuffer(feature.Geometry!, 100))!;
             await _mapView!.ClosePopup();
             await _mapView!.GoTo(_initialExtent!);
             await Task.Delay(200);
+
+            if (SelectionState.IsStale(generation))
+            {
+                await SelectionState.ClearAsync();
+                return;
+            }
+
             await _mapView.GoTo(buffer.Extent!);
+
+            if (SelectionState.IsStale(generation))
+            {
+                await SelectionState.ClearAsync();
+                return;
+            }
+
             await _mapView.OpenPopup(new ViewPopupOpenOptions(Features: [feature], UpdateLocationEnabled: true));
+
+            if (SelectionState.IsStale(generation))
+            {
+                await SelectionState.ClearAsync();
+            }
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
         }
     }
+
+    private async Task ClosePopupAsync()
+    {
+        if (_mapView is not null)
+        {
+            await _mapView.ClosePopup();
+        }
+    }
     
     private async Task ToggleLayerVisibility(string layerId)
     {
-        switch (layerId)
+        GeoJSONLayer? layer = layerId switch
         {
-            case "points":
-                await _pointsLayer!.SetVisibility(!_pointsLayer!.Visible!.Value);
-                break;
-            case "polygons":
-                await _polygonsLayer!.SetVisibility(!_polygonsLayer!.Visible!.Value);
-                break;
-            case "lines":
-                await _linesLayer!.SetVisibility(!_linesLayer!.Visible!.Value);
-                break;
-            case "multipoints":
-                await _multipointsLayer!.SetVisibility(!_multipointsLayer!.Visible!.Value);
-                break;
+            "points" => _pointsLayer,
+            "polygons" => _polygonsLayer,
+            "lines" => _linesLayer,
+            "multipoints" => _multipointsLayer,
+            _ => null
+        };
+
+        if (layer is null)
+        {
+            return;
+        }
+
+        bool visible = !(layer.Visible ?? true);
+        await layer.SetVisibility(visible);
+
+        if (!visible)
+        {
+            await SelectionState.HideLayerAsync(layer);
         }
     }
 
     private Dictionary<GeoJSONLayer, List<Graphic>> _features = [];
     private Dictionary<GeoJSONLayer, GeoJSONLayerView> _layerViews = [];
+    private readonly SelectionCoordinator _selection = new();
+    private LayeredSelectionController? _layers;
+    private LayeredSelectionController SelectionState =>
+        _layers ??= new LayeredSelectionController(_selection, ClosePopupAsync);
     private Extent? _initialExtent;
-    private ResourceHandle? _highlightHandle;
     private MapView? _mapView;
     private PopupWidget? _popupWidget;
     private GeoJSONLayer? _pointsLayer;

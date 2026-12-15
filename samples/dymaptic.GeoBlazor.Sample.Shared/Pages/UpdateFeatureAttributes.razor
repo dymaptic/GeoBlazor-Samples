@@ -97,26 +97,7 @@
         // selections in flight at once both see no highlight to remove and both create one, so the earlier highlight
         // is never removed and several features stay selected. Queue the latest click instead, and run one selection
         // at a time.
-        _pendingClick = clickEvent;
-        if (_handlingClick)
-        {
-            return;
-        }
-
-        _handlingClick = true;
-        try
-        {
-            while (_pendingClick is not null)
-            {
-                ClickEvent next = _pendingClick;
-                _pendingClick = null;
-                await HandleClick(next);
-            }
-        }
-        finally
-        {
-            _handlingClick = false;
-        }
+        await _selection.QueueLatestAsync(() => HandleClick(clickEvent));
     }
 
     private async Task HandleClick(ClickEvent clickEvent)
@@ -155,16 +136,10 @@
             _editFeature = results.Features[0];
             await _form!.SetFeature(_editFeature);
 
-            // ArcGIS reference-counts highlights, so the new handle is recorded before the old one is released. That
-            // order is what makes the swap safe: nothing between reading the field and writing it can let a second
-            // selection orphan the handle that is being replaced.
-            ResourceHandle? newHandle = await ((FeatureLayerView)_featureLayer!.LayerView!).Highlight(_editFeature);
-            ResourceHandle? oldHandle = _highlightHandle;
-            _highlightHandle = newHandle;
-            if (oldHandle is not null)
-            {
-                await oldHandle.Remove();
-            }
+            // ArcGIS reference-counts highlights, so the coordinator records the new handle before removing the old
+            // one and serializes the swap against any other selection.
+            await _selection.ReplaceHighlightAsync(
+                () => ((FeatureLayerView)_featureLayer!.LayerView!).Highlight(_editFeature));
 
             ShowUpdate();
         }
@@ -172,13 +147,7 @@
 
     private async Task ClearHighlight()
     {
-        ResourceHandle? handle = _highlightHandle;
-        _highlightHandle = null;
-
-        if (handle is not null)
-        {
-            await handle.Remove();
-        }
+        await _selection.ClearHighlightAsync();
     }
     
     private void ShowUpdate()
@@ -246,14 +215,12 @@
         Console.WriteLine($"New Value: {arg.Value}");
     }
 
+    private readonly SelectionCoordinator _selection = new();
     private MapView? _mapView;
     private FeatureLayer? _featureLayer;
-    private ResourceHandle? _highlightHandle;
     private FeatureFormWidget? _form;
     private Graphic? _editFeature;
-    private ClickEvent? _pendingClick;
     private string? _objectIdField;
-    private bool _handlingClick;
     private string _hiddenClass = "esri-hidden";
     private string _infoHiddenClass = string.Empty;
 }
