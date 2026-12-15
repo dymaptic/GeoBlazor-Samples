@@ -66,7 +66,7 @@
                     </table>
                 }
             </div>
-            <button style="display: @(_relatedFeatures?.Any() == true ? "block" : "none")" id="clearButton" @onclick="ClearMap" class="esri-widget">Clear Query</button>
+            <button style="display: @(_relatedFeatures?.Any() == true ? "block" : "none")" id="clearButton" @onclick="ClearSelection" class="esri-widget">Clear Query</button>
         </div>
     </CustomOverlay>
 </MapView>
@@ -99,8 +99,21 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
+        // A click costs a query, a highlight and a related-feature query, so the next click can arrive first.
+        // Queue the newest click and run one at a time, so the highlight and the table always describe the same
+        // hexagon.
+        await _selection.QueueLatestAsync(() => SelectAsync(clickEvent.MapPoint));
+    }
+
+    private Task ClearSelection()
+    {
+        return _selection.QueueLatestAsync(ClearMap);
+    }
+
+    private async Task SelectAsync(Point point)
+    {
         await ClearMap();
-        await QueryFeatures(clickEvent.MapPoint);
+        await QueryFeatures(point);
     }
 
     private async Task ClearMap()
@@ -156,6 +169,7 @@
         _relatedFeatures = await _featureLayer.QueryRelatedFeatures(relationshipQuery);
     }
 
+    private readonly SelectionCoordinator _selection = new();
     private FeatureLayer? _featureLayer;
     private ResourceHandle? _highlight;
     Dictionary<string, FeatureSet>? _relatedFeatures;

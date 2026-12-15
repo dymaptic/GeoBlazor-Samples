@@ -79,9 +79,14 @@
 
     private async Task OnPointerMoveOrDown(double x, double y)
     {
-        if (_evaluatingPointer) return;
+        // A move costs a hit test, a query and a highlight, so it can outlast the move that follows it. Queue the
+        // newest position and run one at a time, so the move that leaves a track is never dropped while an
+        // earlier one is still running.
+        await _selection.QueueLatestAsync(() => UpdateHighlight(x, y));
+    }
 
-        _evaluatingPointer = true;
+    private async Task UpdateHighlight(double x, double y)
+    {
         try
         {
             if (_layerView is null) return;
@@ -134,10 +139,6 @@
         {
             Console.WriteLine(ex);
         }
-        finally
-        {
-            _evaluatingPointer = false;
-        }
     }
 
     // A highlight handle is independent of every other one: removing it takes back the orange styling it
@@ -163,6 +164,7 @@
     private readonly IReadOnlyList<HighlightOptions> _highlights =
         [new HighlightOptions(name: StormHighlightName, color: new MapColor("orange"))];
 
+    private readonly SelectionCoordinator _selection = new();
     private MapView? _mapView;
     private FeatureLayer? _hurricaneLayer;
     private string? _name;
@@ -171,5 +173,4 @@
     private string? _highlightedStorm;
     private ResourceHandle? _highlightHandle;
     private FeatureLayerView? _layerView;
-    private bool _evaluatingPointer;
 }
