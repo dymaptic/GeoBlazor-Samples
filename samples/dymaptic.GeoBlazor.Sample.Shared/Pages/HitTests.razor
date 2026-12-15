@@ -6,11 +6,13 @@
 
 <p class="instructions">
     Hover over or click on a line on the map, and the "Hit Test" will return the hurricane name, category, and wind speed (knots).
+    The storm under the pointer is drawn with an orange highlight that follows the pointer and clears when it leaves the storm.
 </p>
 
 <MapView Theme="@LayoutService.Theme" @ref="_mapView" OnViewPointerMove="@(e => OnPointerMoveOrDown(e.X, e.Y))"
          OnViewPointerDown="@(e => OnPointerMoveOrDown(e.X, e.Y))"
          OnViewLayerviewCreate="OnLayerViewCreate"
+         Highlights="_highlights"
          Class="map-view"
          Longitude="-61.125537"
          Latitude="35.863534"
@@ -52,17 +54,20 @@
     public override string Description =>
         "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates the MapView.HitTest API " +
         "from the ArcGIS Maps SDK for JavaScript exposed through GeoBlazor's MapView.HitTest method together " +
-        "with a FeatureEffect on the layer view. The page shows a 2D dark-gray basemap centered over the Atlantic " +
+        "with layer view feature highlighting. The page shows a 2D dark-gray basemap centered over the Atlantic " +
         "with a FeatureLayer of historical hurricane track polylines drawn as semi-transparent thick gray " +
         "lines (sourced from the Esri Hurricanes sample server). Hovering or clicking a track triggers an " +
         "OnPointerMove or OnPointerDown handler that calls HitTest with a HitTestOptions filter limited to " +
         "the hurricane layer's GeoBlazor id; the resulting Graphic's NAME, YEAR, CAT, and WIND_KTS attributes " +
-        "are read in C#. The matching storm is then marked with a bloom FeatureEffect " +
-        "by querying the FeatureLayer for ObjectIds with a where clause on YEAR and NAME and filtering the " +
-        "effect to the returned ids. A small CustomOverlay panel in the upper-right corner of the map " +
-        "displays the hovered storm's name, category, and wind speed in knots. Pointer events are throttled " +
-        "with EventRateLimitInMilliseconds. The sample is intended to demonstrate hit testing and feature " +
-        "highlighting in a Blazor application without writing JavaScript.";
+        "are read in C#. The view's Highlights collection carries one named HighlightOptions entry colored " +
+        "orange, and the matching storm is then highlighted by creating a query on the FeatureLayerView, " +
+        "reading its ObjectIds with a where clause on YEAR and NAME, and calling FeatureLayerView.Highlight " +
+        "with the name of that entry. Highlight returns a ResourceHandle, which the sample removes when the " +
+        "pointer moves to a different storm or leaves the tracks, so only one storm is ever highlighted. " +
+        "A small CustomOverlay panel in the upper-right corner of the map displays the hovered storm's name, " +
+        "category, and wind speed in knots. Pointer events are throttled with EventRateLimitInMilliseconds. " +
+        "The sample is intended to demonstrate hit testing and feature highlighting in a Blazor application " +
+        "without writing JavaScript.";
 
     private void OnLayerViewCreate(LayerViewCreateEvent createEvent)
     {
@@ -79,6 +84,8 @@
         _evaluatingPointer = true;
         try
         {
+            if (_layerView is null) return;
+
             HitTestOptions options = new()
                 {
                     IncludeByGeoBlazorId = [_hurricaneLayer!.Id]
@@ -102,22 +109,22 @@
 
                 Console.WriteLine($"Attributes: NAME={newName}, YEAR={newYear}, CAT={_category}, WIND_KTS={_wind}");
 
-                if (!_highlighted || (_name != newName) || (_year != newYear))
+                _name = newName;
+
+                string storm = $"{newName}|{newYear}";
+                if (_highlightedStorm != storm)
                 {
-                    // FeatureLayerView no longer exposes CreateQuery, QueryObjectIds, or Highlight, so the layer
-                    // runs the query and a feature effect marks the matching features instead. The new storm's
-                    // effect replaces the old one directly; see ClearHighlight for why it is never set to null.
-                    Query layerQuery = new() { Where = $"YEAR = {newYear} AND NAME = '{newName}'" };
-                    ObjectId[] ids = await _hurricaneLayer!.QueryObjectIds(layerQuery) ?? [];
-                    await _layerView!.SetFeatureEffect(new FeatureEffect(
-                        filter: new LayerFeatureFilter(ObjectIds: ids),
-                        includedEffect: HighlightEffect));
-                    _highlighted = true;
-                    _year = newYear;
-                    _name = newName;
+                    // The layer view runs the query itself; the where clause picks out every segment of the
+                    // hovered track, and Highlight names the view's orange entry so ArcGIS paints them with it.
+                    await ClearHighlight();
+                    Query stormQuery = await _layerView.CreateQuery() ?? new Query();
+                    stormQuery.Where = $"YEAR = {newYear} AND NAME = '{newName}'";
+                    ObjectId[] ids = await _layerView.QueryObjectIds(stormQuery) ?? [];
+                    _highlightHandle = await _layerView.Highlight(ids, StormHighlightName);
+                    _highlightedStorm = storm;
                 }
             }
-            else if (_highlighted)
+            else
             {
                 await ClearHighlight();
             }
@@ -132,25 +139,32 @@
         }
     }
 
-    // ArcGIS animates a change of feature effect. Setting the effect to null drops the filter at once while the
-    // bloom fades out, so every track glows for about a second. Keeping the bloom and switching to a filter that
-    // matches nothing removes the highlight without that flash.
+    // A highlight handle is independent of every other one: removing it takes back the orange styling it
+    // applied and nothing else. Leaving a storm therefore clears that storm alone, so there is no way for the
+    // whole layer to flash the way a feature effect did when it was cleared to null and re-applied.
     private async Task ClearHighlight()
     {
-        await _layerView!.SetFeatureEffect(new FeatureEffect(
-            filter: new LayerFeatureFilter(Where: "1=0"),
-            includedEffect: HighlightEffect));
-        _highlighted = false;
+        if (_highlightHandle is null) return;
+
+        await _highlightHandle.Remove();
+        _highlightHandle = null;
+        _highlightedStorm = null;
     }
 
-    private const string HighlightEffect = "bloom(2, 1px, 0.1)";
+    private const string StormHighlightName = "storm";
+
+    // ArcGIS 5 keeps highlight styling in the view's named highlights collection rather than in a single set of
+    // view options, and FeatureLayerView.Highlight picks the entry by name.
+    private readonly IReadOnlyList<HighlightOptions> _highlights =
+        [new HighlightOptions(name: StormHighlightName, color: new MapColor("orange"))];
+
     private MapView? _mapView;
     private FeatureLayer? _hurricaneLayer;
     private string? _name;
     private string? _category;
     private string? _wind;
-    private string? _year;
+    private string? _highlightedStorm;
+    private ResourceHandle? _highlightHandle;
     private FeatureLayerView? _layerView;
-    private bool _highlighted;
     private bool _evaluatingPointer;
 }

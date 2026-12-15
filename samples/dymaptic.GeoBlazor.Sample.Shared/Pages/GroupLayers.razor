@@ -65,16 +65,23 @@
 
     private async Task OnLayerViewCreate(LayerViewCreateEvent createEvent)
     {
-        // The sublayer calls are independent, so they run together instead of one round trip after another.
         if (createEvent.Layer?.Id == _worldImagery?.Id && !_worldImageryPopupsDisabled)
         {
-            await Task.WhenAll(_worldImagery!.Sublayers!.Select(sublayer => sublayer.SetPopupEnabled(false)));
+            foreach (Sublayer sublayer in _worldImagery!.Sublayers!)
+            {
+                await sublayer.SetPopupEnabled(false);
+            }
+
             _worldImageryPopupsDisabled = true;
         }
 
         if (createEvent.Layer?.Id == _tileLayer?.Id && !_tilePopupsDisabled)
         {
-            await Task.WhenAll(_tileLayer!.Sublayers!.Select(sublayer => sublayer.SetPopupEnabled(false)));
+            foreach (Sublayer sublayer in _tileLayer!.Sublayers!)
+            {
+                await sublayer.SetPopupEnabled(false);
+            }
+
             _tilePopupsDisabled = true;
         }
     }

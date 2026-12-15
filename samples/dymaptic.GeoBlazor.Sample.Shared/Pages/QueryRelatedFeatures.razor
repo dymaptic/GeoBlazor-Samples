@@ -83,14 +83,14 @@
     public override string Description =>
         "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates the queryRelatedFeatures " +
         "method from the ArcGIS Maps SDK for JavaScript via GeoBlazor's FeatureLayer.QueryRelatedFeatures, " +
-        "RelationshipQuery, and FeatureLayerView.SetFeatureEffect APIs. " +
+        "RelationshipQuery, and FeatureLayerView.Highlight APIs. " +
         "The page shows a 2D map of the contiguous United States at zoom level 3, rendered from an ArcGIS " +
         "Online basemap. A FeatureLayer of hexagonal aggregation cells, each representing a region containing " +
         "major US cities, is overlaid on top. " +
         "An ExpandWidget anchored in the top-right corner of the map can be opened to reveal a LegendWidget. " +
         "A custom overlay in the bottom-left corner contains a 'US Cities' panel with instructions and an " +
         "initially empty results table. When the user clicks any hexagon on the map, the page first queries " +
-        "the layer for the matching ObjectIds, marks the clicked hexagon with a feature effect on the FeatureLayerView, then " +
+        "the layer for the matching ObjectIds, highlights the clicked hexagon via the FeatureLayerView, then " +
         "issues a RelationshipQuery to retrieve the related city records (NAME and SUM_POPULATION) and " +
         "renders them as rows in the table. A 'Clear Query' button below the table removes the highlight and " +
         "empties the results. " +
@@ -105,15 +105,10 @@
 
     private async Task ClearMap()
     {
-        if (_highlighted)
+        if (_highlight != null)
         {
-            // ArcGIS animates a change of feature effect. Setting the effect to null drops the filter at once while
-            // the bloom fades out, so every feature glows for about a second. Keeping the bloom with a filter that
-            // matches nothing removes the highlight without that flash.
-            await ((FeatureLayerView)_featureLayer!.LayerView!).SetFeatureEffect(new FeatureEffect(
-                filter: new LayerFeatureFilter(Where: "1=0"),
-                includedEffect: HighlightEffect));
-            _highlighted = false;
+            await _highlight.Remove();
+            _highlight = null;
         }
 
         _relatedFeatures = null;
@@ -136,11 +131,9 @@
 
         var layerView = (FeatureLayerView)_featureLayer!.LayerView!;
 
-        // FeatureLayerView no longer exposes Highlight, so a feature effect marks the selected features instead
-        await layerView.SetFeatureEffect(new FeatureEffect(
-            filter: new LayerFeatureFilter(ObjectIds: objectIds),
-            includedEffect: HighlightEffect));
-        _highlighted = true;
+        // The handle takes the highlight back when the query is cleared, so the selected hexagons keep their
+        // default highlight until then and nothing else on the layer is touched.
+        _highlight = await layerView.Highlight(objectIds);
 
         var relationshipQuery = new RelationshipQuery
         {
@@ -152,8 +145,7 @@
         _relatedFeatures = await _featureLayer.QueryRelatedFeatures(relationshipQuery);
     }
 
-    private const string HighlightEffect = "bloom(2, 1px, 0.1)";
     private FeatureLayer? _featureLayer;
-    private bool _highlighted;
+    private ResourceHandle? _highlight;
     Dictionary<string, FeatureSet>? _relatedFeatures;
 }
