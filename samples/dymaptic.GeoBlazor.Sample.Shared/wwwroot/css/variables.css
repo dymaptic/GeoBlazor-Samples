@@ -50,6 +50,21 @@
     --box-radius: 0.5rem;
 
     /* Code highlight specific colors - Dark mode defaults */
+    --code-block-background: #1E1E1E;
+    --code-token-text: #D4D4D4;
+    --code-token-keyword: #569CD6;
+    --code-token-control: #C586C0;
+    --code-token-type: #4EC9B0;
+    --code-token-method: #DCDCAA;
+    --code-token-variable: #9CDCFE;
+    --code-token-string: #CE9178;
+    --code-token-number: #B5CEA8;
+    --code-token-comment: #6A9955;
+    --code-token-doc-tag: #808080;
+    --code-token-delimiter: #808080;
+    --code-token-tag: #E76439;
+    --code-token-attribute: #B7ADF2;
+    --code-token-razor: #C586C0;
     --code-button-bg: rgba(255, 255, 255, 0.1);
     --code-button-bg-hover: rgba(255, 255, 255, 0.2);
     --code-button-border: rgba(255, 255, 255, 0.2);
@@ -80,5 +95,31 @@
         --background-grey-4: #B0B0B0;
         --background-grey-4-alpha: rgba(176, 176, 176, 0.9);
         --code-background: #cecece;
+        --code-block-background: #FFFFFF;
+        --code-token-text: #000000;
+        --code-token-keyword: #0000FF;
+        --code-token-control: #AF00DB;
+        --code-token-type: #267F99;
+        --code-token-method: #795E26;
+        --code-token-variable: #001080;
+        --code-token-string: #A31515;
+        --code-token-number: #098658;
+        --code-token-comment: #008000;
+        --code-token-doc-tag: #808080;
+        --code-token-delimiter: #800000;
+        --code-token-tag: #934A38;
+        --code-token-attribute: #693CB2;
+        --code-token-razor: #AF00DB;
+        --code-button-bg: rgba(0, 0, 0, 0.04);
+        --code-button-bg-hover: rgba(0, 0, 0, 0.1);
+        --code-button-border: rgba(0, 0, 0, 0.2);
+        --code-button-border-hover: rgba(0, 0, 0, 0.35);
+        --code-button-text: rgba(0, 0, 0, 0.75);
+        --code-button-bg-success: rgba(34, 197, 94, 0.15);
+        --code-button-border-success: rgba(34, 197, 94, 0.5);
+        --code-scrollbar-track: rgba(0, 0, 0, 0.05);
+        --code-scrollbar-thumb: rgba(0, 0, 0, 0.25);
+        --code-scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
+        --code-shadow: rgba(0, 0, 0, 0.15);
     }
 }
