@@ -112,10 +112,11 @@
                 _name = newName;
 
                 string storm = $"{newName}|{newYear}";
+
                 if (_highlightedStorm != storm)
                 {
-                    // The layer view runs the query itself; the where clause picks out every segment of the
-                    // hovered track, and Highlight names the view's orange entry so ArcGIS paints them with it.
+                    // The layer view runs the query itself; the where clause selects the matching segments it has
+                    // available to draw, and Highlight names the view's orange entry so ArcGIS paints them with it.
                     await ClearHighlight();
                     Query stormQuery = await _layerView.CreateQuery() ?? new Query();
                     stormQuery.Where = $"YEAR = {newYear} AND NAME = '{newName}'";

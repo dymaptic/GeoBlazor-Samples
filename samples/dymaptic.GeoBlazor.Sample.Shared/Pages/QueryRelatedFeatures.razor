@@ -134,10 +134,9 @@
 
         var layerView = (FeatureLayerView)_featureLayer!.LayerView!;
 
-        // The handle takes the highlight back when the query is cleared, so the selected hexagons keep their
-        // default highlight until then and nothing else on the layer is touched. Handles add up rather than
-        // replace each other, so a click that lands while this query is in flight would otherwise leave the
-        // handle it overwrites highlighted forever, out of ClearMap's reach.
+        // A highlight handle is independent of every other one, so each handle must be removed when it is cleared
+        // or replaced: nothing else takes the styling back. The selected hexagons keep their default highlight
+        // until then and nothing else on the layer is touched.
         ResourceHandle? newHighlight = await layerView.Highlight(objectIds);
         ResourceHandle? replacedHighlight = _highlight;
         _highlight = newHighlight;

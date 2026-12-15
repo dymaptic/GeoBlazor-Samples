@@ -69,8 +69,9 @@
             Geometry geom = selectedFeature.Geometry!;
             double initDistance = await GeometryEngine.GeodesicLength(geom, GeometryEngineLinearUnit.Miles);
             var distance = (Math.Round(initDistance * 100) / 100).ToString("F2");
+
             // Give the feature a new template rather than setting the popup's content: in the popup component,
-            // content replaces the selected feature, and the title and actions go with it
+            // content replaces the selected feature, and the title and actions go with it.
             await selectedFeature.SetPopupTemplate(new PopupTemplate(
                 title: TrailRunTitle,
                 content: $"{{name}}<div style='background-color:DarkGray;color:white'>{distance} miles.</div>",
@@ -85,7 +86,7 @@
 
     private static ActionButton CreateMeasureAction()
     {
-        return new ActionButton(title: MeasureTitle, image: MeasureImage, actionId: MeasureActionId);
+        return new(title: MeasureTitle, image: MeasureImage, actionId: MeasureActionId);
     }
 
     private const string TrailRunTitle = "Trail Run";
