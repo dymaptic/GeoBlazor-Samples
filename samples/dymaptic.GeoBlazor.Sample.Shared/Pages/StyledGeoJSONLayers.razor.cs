@@ -83,7 +83,17 @@ public partial class StyledGeoJSONLayers
 
             _highlightedLayer = layer;
             GeoJSONLayerView layerView = _layerViews[layer];
-            await _selection.ReplaceHighlightAsync(() => layerView.Highlight(feature));
+
+            try
+            {
+                await _selection.ReplaceHighlightAsync(() => layerView.Highlight(feature));
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                await ClearSelectionAsync();
+                return;
+            }
 
             if (generation != _selectionGeneration)
             {
