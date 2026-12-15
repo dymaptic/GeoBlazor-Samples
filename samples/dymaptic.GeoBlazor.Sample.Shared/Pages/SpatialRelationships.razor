@@ -105,14 +105,6 @@
 
     private async Task OnSketchCreate(CreateEvent sketchEvent)
     {
-        if (sketchEvent.State == SketchCreateEventState.Start)
-        {
-            Graphic first = _currentGraphics[0];
-            await _graphicsLayer!.Remove(first);
-            _currentGraphics.RemoveAt(0);
-            return;
-        }
-
         if (sketchEvent.State != SketchCreateEventState.Complete)
         {
             return;
@@ -121,6 +113,16 @@
         if (sketchEvent.Graphic is null)
         {
             return;
+        }
+
+        // Remove the oldest graphic when a draw completes: rectangle and circle creation start at the
+        // `active` state in ArcGIS 5.x without a `start` state, so a `start`-only removal skips them. Waiting
+        // for the completed draw also leaves both shapes in place when the user cancels one.
+        if (_currentGraphics.Count > 0)
+        {
+            Graphic first = _currentGraphics[0];
+            await _graphicsLayer!.Remove(first);
+            _currentGraphics.RemoveAt(0);
         }
 
         _currentGraphics.Add(sketchEvent.Graphic);

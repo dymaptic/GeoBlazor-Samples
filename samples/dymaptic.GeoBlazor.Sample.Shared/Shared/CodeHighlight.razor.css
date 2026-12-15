@@ -1,5 +1,7 @@
 .code-highlight-wrapper {
     margin: 1.5rem 0;
+    background-color: var(--code-block-background);
+    color: var(--code-token-text);
     border-radius: 8px;
     box-shadow: 0 2px 8px var(--code-shadow);
     overflow: auto;
@@ -59,33 +61,31 @@
 .code-highlight-wrapper ::deep pre span,
 .code-highlight-wrapper ::deep pre code {
     line-height: inherit;
+    /* site.css gives every span the body font; code tokens must stay monospace. */
+    font-family: inherit;
 }
 
 .code-highlight-wrapper ::deep code {
     font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
 }
 
-/* Show light theme in light mode, hide dark theme */
-@media (prefers-color-scheme: light) {
-    .code-light-theme {
-        display: block;
-    }
-
-    .code-dark-theme {
-        display: none;
-    }
-}
-
-/* Show dark theme in dark mode, hide light theme */
-@media (prefers-color-scheme: dark) {
-    .code-light-theme {
-        display: none;
-    }
-
-    .code-dark-theme {
-        display: block;
-    }
-}
+/* Token colors come from variables.css, so light and dark mode share one render. */
+.code-highlight-wrapper ::deep .tok-text { color: var(--code-token-text); }
+.code-highlight-wrapper ::deep .tok-keyword { color: var(--code-token-keyword); }
+.code-highlight-wrapper ::deep .tok-control { color: var(--code-token-control); }
+.code-highlight-wrapper ::deep .tok-type,
+.code-highlight-wrapper ::deep .tok-namespace { color: var(--code-token-type); }
+.code-highlight-wrapper ::deep .tok-method { color: var(--code-token-method); }
+.code-highlight-wrapper ::deep .tok-variable,
+.code-highlight-wrapper ::deep .tok-parameter { color: var(--code-token-variable); }
+.code-highlight-wrapper ::deep .tok-string { color: var(--code-token-string); }
+.code-highlight-wrapper ::deep .tok-number { color: var(--code-token-number); }
+.code-highlight-wrapper ::deep .tok-comment { color: var(--code-token-comment); }
+.code-highlight-wrapper ::deep .tok-doc-tag { color: var(--code-token-doc-tag); }
+.code-highlight-wrapper ::deep .tok-delimiter { color: var(--code-token-delimiter); }
+.code-highlight-wrapper ::deep .tok-tag { color: var(--code-token-tag); }
+.code-highlight-wrapper ::deep .tok-attribute { color: var(--code-token-attribute); }
+.code-highlight-wrapper ::deep .tok-razor { color: var(--code-token-razor); }
 
 /* Scrollbar styling for code blocks */
 .code-highlight-wrapper ::deep pre::-webkit-scrollbar {

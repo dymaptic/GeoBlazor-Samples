@@ -42,20 +42,8 @@ public partial class SourceCode
         }
 
         _notFound = false;
-
-        // split apart the markup section and the code section so the highlighting can be language-specific
-        // for HTML and C#, since there is no widely accepted Razor syntax highlighting
-        if (razor.Contains("@code"))
-        {
-            int codeIndex = razor.IndexOf("@code", StringComparison.Ordinal);
-            _codeContent = razor[codeIndex..].Trim();
-            _razorContent = razor[..codeIndex].Trim();
-        }
-        else
-        {
-            _razorContent = razor;
-            _codeContent = string.Empty;
-        }
+        _razorContent = razor.Trim();
+        _codeContent = string.Empty;
 
         if (!string.IsNullOrEmpty(codeBehind))
         {
