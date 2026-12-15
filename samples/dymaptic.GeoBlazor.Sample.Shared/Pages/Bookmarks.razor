@@ -92,7 +92,6 @@
         if (createEvent.Layer is not FeatureLayer layer) return;
 
         _layerView = createEvent.LayerView as FeatureLayerView;
-        if (_layerView is null) return;
 
         try
         {
@@ -122,10 +121,29 @@
             Console.WriteLine($"Error setting TimeSliderWidget properties: {ex.Message}");
         }
 
-        // A bookmark can be selected before its layer view exists. Apply that pending selection now.
-        if (_selectedBookmark is not null)
+        if (_selectedBookmark is null) return;
+
+        try
         {
-            await ApplyFeatureEffect(_selectedBookmark);
+            // A bookmark can be selected before its layer view exists, or while this setup is still awaiting.
+            // Apply the latest selection together so the time slider and feature effect stay in sync.
+            while (_selectedBookmark is { } bookmark)
+            {
+                if (_timeSliderWidget is not null && bookmark.TimeExtent is not null)
+                {
+                    await _timeSliderWidget.SetTimeExtent(bookmark.TimeExtent);
+                }
+
+                if (!ReferenceEquals(_selectedBookmark, bookmark)) continue;
+
+                await ApplyFeatureEffect(bookmark);
+
+                if (ReferenceEquals(_selectedBookmark, bookmark)) break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error applying bookmark selection: {ex.Message}");
         }
     }
 
@@ -144,8 +162,12 @@
     {
         if (_layerView is null) return;
 
+        string? hurricaneName = bookmark.Name;
+        if (string.IsNullOrWhiteSpace(hurricaneName)) return;
+
+        string escapedName = hurricaneName.Replace("'", "''").ToUpper();
         var featureEffect = new FeatureEffect("grayscale(100%) opacity(30%)",
-            filter: new LayerFeatureFilter(Where: $"Name = '{bookmark.Name!.ToUpper()}'"));
+            filter: new LayerFeatureFilter(Where: $"Name = '{escapedName}'"));
 
         await _layerView.SetFeatureEffect(featureEffect);
     }
