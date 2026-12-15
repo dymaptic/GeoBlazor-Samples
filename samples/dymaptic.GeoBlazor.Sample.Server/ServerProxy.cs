@@ -138,6 +138,12 @@ public static class ServerProxy
     ///     rest that answers. Resolving and connecting in one step is what stops a name that passes a public address
     ///     check from later answering with a loopback one.
     /// </summary>
+    /// <remarks>
+    ///     This callback covers TCP only: the handshake that follows it belongs to the socket handler, so an address
+    ///     that accepts a connection and then stalls mid-handshake is not raced against the next one. Doing that here
+    ///     would mean duplicating certificate and hostname validation, which is a worse trade than the delay. The delay
+    ///     is bounded anyway, because the request timeout ends the attempt and the whole call has a 95 second ceiling.
+    /// </remarks>
     private static async ValueTask<Stream> ConnectOutsidePrivateNetworks(SocketsHttpConnectionContext context,
         CancellationToken cancellationToken)
     {
@@ -189,7 +195,8 @@ public static class ServerProxy
         throw new HttpRequestException($"The proxy could not connect to '{context.DnsEndPoint.Host}'.", lastError);
     }
 
-    internal static bool IsPrivateAddress(IPAddress address)    {
+    internal static bool IsPrivateAddress(IPAddress address)
+    {
         if (address.IsIPv4MappedToIPv6)
         {
             address = address.MapToIPv4();

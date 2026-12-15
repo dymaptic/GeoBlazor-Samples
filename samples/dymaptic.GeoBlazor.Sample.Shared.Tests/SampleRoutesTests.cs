@@ -3,6 +3,7 @@ using dymaptic.GeoBlazor.Sample.Server;
 using dymaptic.GeoBlazor.Sample.Shared.Pages;
 using dymaptic.GeoBlazor.Sample.Shared.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
 
 
 namespace dymaptic.GeoBlazor.Sample.Shared.Tests;
@@ -127,11 +128,13 @@ public class SampleRoutesTests
         // last segment carries dots. A request's own query string arrives separately, which is why the encoded segment
         // is what this test asserts on. PathString keeps the escapes it was handed, so the assertion is on the shape
         // rather than on a decoded value.
-        const string encoded = "/living-atlas/2d/https%3A%2F%2Fwww.arcgis.com%2Fhome%2Fitem.html%3Fid%3Dabc";
-        string mapped = Mapped(encoded);
+        PathString encoded = "/living-atlas/2d/https%3A%2F%2Fwww.arcgis.com%2Fhome%2Fitem.html%3Fid%3Dabc";
 
-        Assert.IsNotEmpty(mapped);
-        Assert.StartsWith("/samples/living-atlas/2d/https", mapped);
+        // PathString decodes what a path may legally carry and leaves the rest escaped, so the assertion is that the
+        // mapper prepends the prefix to exactly the segment value it was given.
+        string segment = encoded.Value ?? string.Empty;
+
+        Assert.AreEqual(SampleRoutes.Prefix + segment, Mapped(segment));
     }
 
     [TestMethod]
