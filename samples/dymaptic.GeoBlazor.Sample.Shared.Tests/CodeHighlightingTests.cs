@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.RegularExpressions;
 using dymaptic.GeoBlazor.Sample.Shared.CodeHighlighting;
@@ -128,6 +129,23 @@ public class CodeHighlightingTests
         Assert.Contains("<span class=\"tok-attribute\">Ground</span>", html);
         Assert.Contains("<span class=\"tok-string\">&quot;@(&quot;world-elevation&quot;)&quot;</span>", html);
         Assert.Contains("<span class=\"tok-attribute\">OnViewRendered</span>", html);
+        AssertUnchanged(code, html);
+    }
+
+    [TestMethod]
+    public void RazorUnterminatedTagWithRepeatedExpressionsStaysFast()
+    {
+        const int expressionCount = 25;
+        string attributes = string.Join(' ', Enumerable.Range(0, expressionCount)
+            .Select(i => $"Attr{i}=\"@(value{i})\""));
+        string code = $"<FeatureLayer {attributes}";
+
+        Stopwatch stopwatch = Stopwatch.StartNew();
+        string html = CodeHighlighter.Highlight(code, "razor");
+        stopwatch.Stop();
+
+        Assert.IsTrue(stopwatch.Elapsed < TimeSpan.FromSeconds(5),
+            $"Highlighting an unterminated tag took {stopwatch.Elapsed.TotalSeconds:0.00} seconds.");
         AssertUnchanged(code, html);
     }
 
