@@ -1,4 +1,4 @@
-﻿@page "/sql-query"
+﻿@page "/samples/sql-query"
 @inherits SamplePage
 <PageTitle>SqlQuery</PageTitle>
 <h1>SQL Query</h1>
@@ -6,7 +6,7 @@
 <p class="instructions">
     Use the dropdown in the top-right of the map to select a query to run against the SQL data source.
 </p>
-<MapView @ref="View" Longitude="-118.80543"
+<MapView Theme="@LayoutService.Theme" @ref="View" Longitude="-118.80543"
          Latitude="34.03000"
          Zoom="13"
          Class="map-view">

@@ -1,4 +1,4 @@
-﻿@page "/cluster-pie-charts"
+﻿@page "/samples/cluster-pie-charts"
 @inherits SamplePage
 
 <PageTitle>Clusters as Pie Charts</PageTitle>
@@ -8,7 +8,7 @@
 
 </p>
 
-<MapView @ref="_mapView" Class="map-view" OnViewLayerviewCreate="OnLayerViewCreate">
+<MapView Theme="@LayoutService.Theme" @ref="_mapView" Class="map-view" OnViewLayerviewCreate="OnLayerViewCreate">
     <WebMap>
         <PortalItem PortalItemId="433b5f7f524a4d1ebf3a9f8e1bd49ee0" />
     </WebMap>

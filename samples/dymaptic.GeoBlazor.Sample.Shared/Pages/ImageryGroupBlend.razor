@@ -1,4 +1,4 @@
-﻿@page "/imagery-group-blend"
+﻿@page "/samples/imagery-group-blend"
 @inherits SamplePage
 
 <h3>Imagery Group Blend</h3>
@@ -7,7 +7,7 @@
     Demonstrates an <code>ImageryTileLayer</code> blended with an <code>ImageryLayer</code>
 </p>
 
-<MapView class="map-view" @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" class="map-view" @ref="_mapView"
          Center="@(new Point(84, 31))"
          Zoom="4"
          OnViewLayerviewCreate="OnLayerViewCreated">

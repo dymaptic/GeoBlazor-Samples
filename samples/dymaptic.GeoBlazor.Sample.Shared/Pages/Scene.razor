@@ -1,4 +1,4 @@
-@page "/scene"
+@page "/samples/scene"
 @inherits SamplePage
 @using System.Globalization
 @using System.Diagnostics.CodeAnalysis
@@ -44,7 +44,7 @@
     <label style="margin-top: 1rem;">Test Object instantiation: </label><br />
     <code>new TestObject("T1", "Test Object", 42, DateTime.UtcNow, false)</code>
 </div>
-<SceneView @ref="_view" Longitude="_longitude" Latitude="_latitude" Class="map-view"
+<SceneView Theme="@LayoutService.Theme" @ref="_view" Longitude="_longitude" Latitude="_latitude" Class="map-view"
            ZIndex="2000" Tilt="76" OnViewRendered="OnViewRendered">
     <Map Ground="@("world-elevation")">
         <Basemap>

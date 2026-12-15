@@ -1,4 +1,4 @@
-﻿@page "/place-selector"
+﻿@page "/samples/place-selector"
 @inherits SamplePage
 <PageTitle>Place Selector</PageTitle>
 <h1>Place Selector</h1>
@@ -7,7 +7,7 @@
     Use the dropdown in the top-right of the map to select a type of location to display.
     Click on a rendered point on the map to get details.
 </p>
-<MapView @ref="_view" Longitude="18.9553" Latitude="69.6492" Zoom="13" Class="map-view">
+<MapView Theme="@LayoutService.Theme" @ref="_view" Longitude="18.9553" Latitude="69.6492" Zoom="13" Class="map-view">
     <Map>
         <Basemap>
             <PortalItem PortalItemId="00f90f3f3c9141e4bea329679b257142" />

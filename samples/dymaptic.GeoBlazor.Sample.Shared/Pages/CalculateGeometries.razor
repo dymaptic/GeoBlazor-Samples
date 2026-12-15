@@ -1,4 +1,4 @@
-﻿@page "/calculate-geometries"
+﻿@page "/samples/calculate-geometries"
 @inherits SamplePage
 @inject GeometryEngine GeometryEngine
 
@@ -11,7 +11,7 @@
     and finding the union of two polygons.
 </p>
 
-<MapView Class="map-view"
+<MapView Theme="@LayoutService.Theme" Class="map-view"
          Style="min-height: 450px;"
          Longitude="_longitude"
          Latitude="_latitude"

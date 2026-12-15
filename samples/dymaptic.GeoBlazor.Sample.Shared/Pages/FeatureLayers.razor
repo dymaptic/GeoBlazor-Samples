@@ -1,4 +1,4 @@
-﻿@page "/feature-layers"
+﻿@page "/samples/feature-layers"
 @inherits SamplePage
 <PageTitle>Feature Layers</PageTitle>
 <h1>Feature Layers</h1>
@@ -41,7 +41,7 @@
     </div>
 </div>
 
-<MapView Longitude="-118.80543" Latitude="34.02700" Zoom="13" Class="map-view">
+<MapView Theme="@LayoutService.Theme" Longitude="-118.80543" Latitude="34.02700" Zoom="13" Class="map-view">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisTopographic" />

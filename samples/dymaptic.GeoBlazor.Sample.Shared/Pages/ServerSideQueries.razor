@@ -1,4 +1,4 @@
-﻿@page "/server-side-queries"
+﻿@page "/samples/server-side-queries"
 @inherits SamplePage
 <PageTitle>Server Side Queries</PageTitle>
 <h1>Server Side Queries</h1>
@@ -7,7 +7,7 @@
     This sample demonstrates a query on a feature layer that lives on a server. On the click action, the feature layer is queried to find which features were clicked, and then the results are used to open a custom popup.
 </p>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          OnViewClick="OnClick"
          OnViewLayerviewCreate="OnLayerViewCreate"
          Class="map-view">

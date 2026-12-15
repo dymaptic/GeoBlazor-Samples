@@ -1,4 +1,4 @@
-﻿@page "/measurement-widgets"
+﻿@page "/samples/measurement-widgets"
 @inherits SamplePage
 <PageTitle>Measurement Widgets</PageTitle>
 <h1>Measurement Widgets</h1>
@@ -18,7 +18,7 @@
     measurement units.
 </p>
 
-<MapView Class="map-view" @ref="_mapView">
+<MapView Theme="@LayoutService.Theme" Class="map-view" @ref="_mapView">
     <WebMap>
         <PortalItem ExcludeApiKey="true" PortalItemId="990d0191f2574db495c4304a01c3e65b" />
     </WebMap>

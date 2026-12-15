@@ -50,11 +50,8 @@
 </div>
 
 @code {
-    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions =
+    private static readonly System.Text.Json.JsonSerializerOptions jsonOptions =
         new() { WriteIndented = false };
-
-    [Inject]
-    public required IConfiguration Configuration { get; set; }
 
     [Inject]
     public required NavigationManager NavigationManager { get; set; }
@@ -95,11 +92,14 @@
         if (firstRender)
         {
             bool isDarkMode = await JsRuntime.InvokeIfConnectedAsync<bool>("isDarkMode");
-            Configuration["GeoBlazor:Theme"] = isDarkMode ? "Dark" : "Light";
+
+            // Kept on the scoped LayoutService rather than written to IConfiguration: a server host's IConfiguration
+            // is process-wide, so one visitor's setting would otherwise choose the theme for every other circuit.
+            LayoutService.Theme = isDarkMode ? ArcGISTheme.Dark : ArcGISTheme.Light;
 
             // The request interceptors that route WFS, WMS, and other CORS-blocked requests through the host's
-            // /proxy endpoint are installed by GeoBlazorMapPage, before a map page builds its view. Loading them
-            // here would pull the whole GeoBlazor core module into every page, including map-less ones.
+            // /samples/proxy endpoint are installed by GeoBlazorMapPage, before a map page builds its view. Loading
+            // them here would pull the whole GeoBlazor core module into every page, including map-less ones.
             StateHasChanged();
         }
     }
@@ -124,7 +124,7 @@
         }
     }
 
-    private string CurrentSlug => NavigationManager.ToBaseRelativePath(CanonicalPageUrl);
+    private string CurrentSlug => SampleRoutes.Slug(NavigationManager);
 
     // Only treat LayoutService.CurrentPage as live when its registered URI
     // matches the URI the layout is currently rendering for. This guards
@@ -177,6 +177,8 @@
         {
             string pageUrl = CanonicalPageUrl;
             string siteUrl = NavigationManager.BaseUri.TrimEnd('/');
+            string websiteUrl = $"{siteUrl}{SampleRoutes.Prefix}/";
+            string websiteId = $"{websiteUrl}#website";
             string slug = CurrentSlug;
             bool isHome = string.IsNullOrEmpty(slug);
             string pageName = isHome ? "GeoBlazor Samples" : SlugToTitle(slug);
@@ -188,7 +190,7 @@
                 ["@id"] = $"{pageUrl}#webpage",
                 ["url"] = pageUrl,
                 ["name"] = pageName,
-                ["isPartOf"] = new Dictionary<string, object?> { ["@id"] = $"{siteUrl}/#website" },
+                ["isPartOf"] = new Dictionary<string, object?> { ["@id"] = websiteId },
                 ["about"] = new Dictionary<string, object?> { ["@id"] = "https://geoblazor.com/#software" }
             };
 
@@ -212,8 +214,8 @@
                 new Dictionary<string, object?>
                 {
                     ["@type"] = "WebSite",
-                    ["@id"] = $"{siteUrl}/#website",
-                    ["url"] = $"{siteUrl}/",
+                    ["@id"] = websiteId,
+                    ["url"] = websiteUrl,
                     ["name"] = "GeoBlazor Samples",
                     ["description"] = "Live, runnable code samples for GeoBlazor — interactive maps, layers, widgets, and geospatial analysis in Blazor.",
                     ["publisher"] = new Dictionary<string, object?> { ["@id"] = "https://geoblazor.com/#organization" }
@@ -277,7 +279,7 @@
                 ["@graph"] = graph
             };
 
-            return System.Text.Json.JsonSerializer.Serialize(root, JsonOptions);
+            return System.Text.Json.JsonSerializer.Serialize(root, jsonOptions);
         }
     }
 

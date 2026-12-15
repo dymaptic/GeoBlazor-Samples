@@ -1,4 +1,4 @@
-﻿@page "/sketch-query"
+﻿@page "/samples/sketch-query"
 @inherits SamplePage
 
 <PageTitle>Sketch Query</PageTitle>
@@ -10,7 +10,7 @@
     the rendered parcels to see a popup.
 </p>
 
-<MapView @ref="View"
+<MapView Theme="@LayoutService.Theme" @ref="View"
          Longitude="-118.80543"
          Latitude="34.03000"
          Zoom="13"

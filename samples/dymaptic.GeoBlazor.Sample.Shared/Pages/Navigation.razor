@@ -1,4 +1,4 @@
-@page "/navigation"
+@page "/samples/navigation"
 @inherits SamplePage
 @using Environment = System.Environment
 
@@ -26,7 +26,7 @@
     </div>
 </div>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          Class="map-view"
          Longitude="_longitude"
          Latitude="_latitude"

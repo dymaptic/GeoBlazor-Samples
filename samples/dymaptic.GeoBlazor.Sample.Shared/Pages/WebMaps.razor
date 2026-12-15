@@ -1,4 +1,4 @@
-﻿@page "/web-map"
+﻿@page "/samples/web-map"
 @inherits SamplePage
 
 <PageTitle>WebMap</PageTitle>
@@ -6,7 +6,7 @@
 <p class="instructions">
     A simple demo of loading a complete WebMap from ArcGIS Online, including layers, icons, popups, and widgets.
 </p>
-<MapView OnViewLayerviewCreate="StateHasChanged" Class="map-view">
+<MapView Theme="@LayoutService.Theme" OnViewLayerviewCreate="StateHasChanged" Class="map-view">
     <WebMap @ref="_webMap">
         <PortalItem PortalItemId="237b9584339446a0b56317b5962a4971" />
     </WebMap>

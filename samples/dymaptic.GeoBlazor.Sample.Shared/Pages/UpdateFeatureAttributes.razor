@@ -1,4 +1,4 @@
-﻿@page "/update-feature-attributes"
+﻿@page "/samples/update-feature-attributes"
 @inherits SamplePage
 <PageTitle>Update Feature Attributes</PageTitle>
 <h1>Update Feature Attributes</h1>
@@ -7,7 +7,7 @@
     Select a feature to begin editing
 </p>
 
-<MapView @ref="_mapView" Class="map-view" Longitude="-88.143" Latitude="41.774" Zoom="17"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView" Class="map-view" Longitude="-88.143" Latitude="41.774" Zoom="17"
          OnViewClick="OnClick" PopupEnabled="false">
     <Map>
         <Basemap>

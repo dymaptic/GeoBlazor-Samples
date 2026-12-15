@@ -1,4 +1,4 @@
-﻿@page "/click-to-add"
+﻿@page "/samples/click-to-add"
 @inherits SamplePage
 <PageTitle>Click to Add Points</PageTitle>
 <h1>Click To Add Points</h1>
@@ -7,7 +7,7 @@
     Click anywhere to see a point added to the map. Click on the point again to see a popup. Click on the popup action to add the point to the list below.
 </p>
 
-<MapView @ref="_mapView" Class="map-view" OnViewClick="OnClick" Zoom="4">
+<MapView Theme="@LayoutService.Theme" @ref="_mapView" Class="map-view" OnViewClick="OnClick" Zoom="4">
     <Map>
         <Basemap>
             <TileLayer>

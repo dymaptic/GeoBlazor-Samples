@@ -1,4 +1,4 @@
-﻿@page "/popup-actions"
+﻿@page "/samples/popup-actions"
 @inherits SamplePage
 @inject GeometryEngine GeometryEngine
 
@@ -9,7 +9,7 @@
     Popup actions create custom buttons or toggles within the popup, and allow the developer to call back to a custom function.
 </p>
 
-<MapView @ref="MapView"
+<MapView Theme="@LayoutService.Theme" @ref="MapView"
          Center="new Point(-117.08, 34.1)" 
          Zoom="11" 
          Class="map-view">

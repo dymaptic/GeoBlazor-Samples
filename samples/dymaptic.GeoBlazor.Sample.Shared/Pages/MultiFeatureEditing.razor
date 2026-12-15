@@ -1,4 +1,4 @@
-﻿@page "/multi-feature-editing"
+﻿@page "/samples/multi-feature-editing"
 @inherits SamplePage
 @inject IJSRuntime JsRuntime
 
@@ -9,7 +9,7 @@
     Tick two or more survey sites, then choose "Edit selected sites". The Editor Widget opens one form that
     applies each value you enter to every selected feature. Press Update to save the change to the layer.
 </p>
-<MapView @ref="_view"
+<MapView Theme="@LayoutService.Theme" @ref="_view"
          Longitude="-118.25"
          Latitude="34.05"
          Zoom="9"

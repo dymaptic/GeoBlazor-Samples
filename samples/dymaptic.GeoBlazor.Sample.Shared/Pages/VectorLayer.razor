@@ -1,11 +1,11 @@
-﻿@page "/vector-layer"
+﻿@page "/samples/vector-layer"
 @inherits SamplePage
 <PageTitle>VectorLayer</PageTitle>
 <h1>Vector Layer</h1>
 <p class="instructions">
     A simple demo of loading a Vector Tile Layer from ArcGIS Online.
 </p>
-<MapView Longitude="-118.80543" Latitude="34.02700" Zoom="13" Class="map-view">
+<MapView Theme="@LayoutService.Theme" Longitude="-118.80543" Latitude="34.02700" Zoom="13" Class="map-view">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisLightGrayBase" />

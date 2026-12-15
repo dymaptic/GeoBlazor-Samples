@@ -1,4 +1,4 @@
-﻿@page "/routes"
+﻿@page "/samples/routes"
 @inherits SamplePage
 
 <PageTitle>Routes</PageTitle>
@@ -13,7 +13,7 @@
 {
     <div class="alert alert-danger" role="alert">@_routeError</div>
 }
-<MapView Longitude="-117.195"
+<MapView Theme="@LayoutService.Theme" Longitude="-117.195"
          Latitude="34.057"
          Zoom="13"
          Class="map-view"

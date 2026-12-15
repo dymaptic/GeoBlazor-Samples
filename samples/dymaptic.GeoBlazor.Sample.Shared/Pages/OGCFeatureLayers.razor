@@ -1,4 +1,4 @@
-@page "/ogc-feature-layers"
+@page "/samples/ogc-feature-layers"
 @inherits SamplePage
 
 <h3>OGC Feature Layers</h3>
@@ -10,7 +10,7 @@
     <code>WebStyleSymbol</code>s. Use the filter to fade out features that do not match the selected NAVAID type.
 </p>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          class="map-view"
          Longitude="-8.9624771"
          Latitude="41.7458514"

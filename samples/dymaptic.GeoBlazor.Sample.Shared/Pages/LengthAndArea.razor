@@ -1,4 +1,4 @@
-@page "/length-and-area"
+@page "/samples/length-and-area"
 @inherits SamplePage
 
 @inject GeometryEngine GeometryEngine
@@ -11,7 +11,7 @@
     calculated for both Planar and Geodesic units.
 </p>
 
-<MapView OnViewRendered="OnViewRendered"
+<MapView Theme="@LayoutService.Theme" OnViewRendered="OnViewRendered"
          Longitude="-10"
          Latitude="30"
          Zoom="3"

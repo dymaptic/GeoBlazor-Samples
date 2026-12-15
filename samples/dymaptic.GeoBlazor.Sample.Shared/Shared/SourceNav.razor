@@ -1,5 +1,5 @@
 @if (!NavigationManager.Uri.Contains("source-code") &&
-     NavigationManager.Uri != NavigationManager.BaseUri &&
+     !AtSamplesHome &&
      !NavigationManager.Uri.Contains("about"))
 {
     <a class="btn btn-primary" @onclick="ViewPageSource">Source<br/>Code</a>
@@ -14,10 +14,15 @@
     [CascadingParameter(Name="PageRouteData")]
     public required RouteData RouteData { get; set; }
 
+    /// <summary>
+    ///     The source viewer is for a page, so the button makes no sense on the samples' own home page.
+    /// </summary>
+    private bool AtSamplesHome => SampleRoutes.Slug(NavigationManager).Length == 0;
+
     private void ViewPageSource()
     {
         string currentPageName = RouteData.PageType.Name;
-        NavigationManager.NavigateTo($"source-code/{currentPageName}");
+        NavigationManager.NavigateTo(SampleRoutes.Href($"source-code/{currentPageName}"));
     }
 
     private void ViewRepositorySource()

@@ -1,4 +1,4 @@
-@page "/geojson-layers"
+@page "/samples/geojson-layers"
 @inherits SamplePage
 
 <PageTitle>GeoJSON Layers</PageTitle>
@@ -33,7 +33,7 @@
     </div>
 </div>
 
-<MapView Longitude="-150" Latitude="30" Zoom="2" Class="map-view">
+<MapView Theme="@LayoutService.Theme" Longitude="-150" Latitude="30" Zoom="2" Class="map-view">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisDarkGray" />

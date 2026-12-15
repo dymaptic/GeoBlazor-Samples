@@ -1,4 +1,4 @@
-@page "/sketch-as-editor"
+@page "/samples/sketch-as-editor"
 @inherits SamplePage
 
 <PageTitle>Sketch Widget as Custom Editor</PageTitle>
@@ -43,7 +43,7 @@
 @* Host element for the SketchWidget; hidden because this sample drives the widget programmatically. *@
 <div id="sketch-as-editor-host" style="display:none;"></div>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          Class="map-view"
          OnViewClick="OnMapClick"
          OnViewKeyDown="OnKeyDown"

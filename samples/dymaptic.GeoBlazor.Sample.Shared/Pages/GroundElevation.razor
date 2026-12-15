@@ -1,4 +1,4 @@
-@page "/ground-elevation"
+@page "/samples/ground-elevation"
 @inherits SamplePage
 
 <h3>Ground Elevation</h3>
@@ -8,7 +8,7 @@
     Tilt and drag the scene to see the terrain rise above the flat grid.
 </p>
 
-<SceneView Class="map-view" Longitude="-117.6475" Latitude="34.0" ZIndex="12000" Tilt="75">
+<SceneView Theme="@LayoutService.Theme" Class="map-view" Longitude="-117.6475" Latitude="34.0" ZIndex="12000" Tilt="75">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisImagery" />

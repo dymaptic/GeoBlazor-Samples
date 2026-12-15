@@ -1,4 +1,4 @@
-﻿@page "/demographic-data"
+﻿@page "/samples/demographic-data"
 @inherits SamplePage
 @using System.Text.Json;
 
@@ -14,7 +14,7 @@
     and you will see a popup with population data for a 1-mile radius buffer 
     around the selected point.
 </p>
-<MapView @ref="View"
+<MapView Theme="@LayoutService.Theme" @ref="View"
          Longitude="9.1900"
          Latitude="45.4642"
          Zoom="4"

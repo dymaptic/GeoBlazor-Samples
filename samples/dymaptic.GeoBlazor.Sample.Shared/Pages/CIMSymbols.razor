@@ -1,4 +1,4 @@
-@page "/cim-symbols"
+@page "/samples/cim-symbols"
 @inherits SamplePage
 <PageTitle>CIM Symbols</PageTitle>
 <h3>CIM Symbols</h3>
@@ -8,7 +8,7 @@
     symbol layers: <code>CIMPictureMarker</code>, <code>CIMSolidStroke</code>, and <code>CIMSolidFill</code>.
 </p>
 
-<MapView @ref="_view"
+<MapView Theme="@LayoutService.Theme" @ref="_view"
          Class="map-view"
          OnViewRendered="OnViewRendered"
          Longitude="-118.82"
