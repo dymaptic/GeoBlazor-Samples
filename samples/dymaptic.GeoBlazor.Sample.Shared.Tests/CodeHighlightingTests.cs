@@ -156,6 +156,17 @@ public class CodeHighlightingTests
     }
 
     [TestMethod]
+    public void RazorQuotedExpressionDoesNotConsumeLaterParentheses()
+    {
+        const string code = """<a title="@(x)">(y)</a>""";
+
+        string html = CodeHighlighter.Highlight(code, "razor");
+
+        Assert.Contains("<span class=\"tok-attribute\">title</span><span class=\"tok-delimiter\">=</span><span class=\"tok-string\">&quot;@(x)&quot;</span><span class=\"tok-delimiter\">&gt;</span>(y)<span class=\"tok-delimiter\">&lt;/</span><span class=\"tok-tag\">a</span><span class=\"tok-delimiter\">&gt;</span>", html);
+        AssertUnchanged(code, html);
+    }
+
+    [TestMethod]
     public void RazorUnterminatedTagWithRepeatedExpressionsStaysFast()
     {
         const int expressionCount = 25;

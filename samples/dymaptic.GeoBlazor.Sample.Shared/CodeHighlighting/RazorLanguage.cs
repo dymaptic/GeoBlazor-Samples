@@ -76,7 +76,7 @@ public sealed class RazorLanguage : ILanguage
     // expressions remain a known limit. Parentheses inside character classes are escaped so
     // ColorCode's capture counter does not mistake them for capture groups.
     private const string AttributeValue = """
-        "(?:[^"@]|@\((?:[^\(\"']|"[^"]*"|'[^']*'|\((?:[^\(\"']|"[^"]*"|'[^']*'|\((?:[^\(\"']|"[^"]*"|'[^']*')*\))*\))*\)|@(?!\())*"
+        "(?:[^"@]|@\((?:[^\(\)"']|"[^"]*"|'[^']*'|\((?:[^\(\)"']|"[^"]*"|'[^']*'|\((?:[^\(\)"']|"[^"]*"|'[^']*')*\))*\))*\)|@(?!\())*"
         | '[^']*'
         | [^\s"'>/]+
         """;
