@@ -121,7 +121,7 @@
                     stormQuery.Where = $"YEAR = {newYear} AND NAME = '{newName}'";
                     ObjectId[] ids = await _layerView.QueryObjectIds(stormQuery) ?? [];
                     _highlightHandle = await _layerView.Highlight(ids, StormHighlightName);
-                    _highlightedStorm = storm;
+                    _highlightedStorm = _highlightHandle is null ? null : storm;
                 }
             }
             else
@@ -144,11 +144,14 @@
     // whole layer to flash the way a feature effect did when it was cleared to null and re-applied.
     private async Task ClearHighlight()
     {
+        // The storm identity is cleared even when there is no handle to remove, so a highlight that never
+        // produced one cannot latch and block the retry when the pointer comes back to the same storm.
+        _highlightedStorm = null;
+
         if (_highlightHandle is null) return;
 
         await _highlightHandle.Remove();
         _highlightHandle = null;
-        _highlightedStorm = null;
     }
 
     private const string StormHighlightName = "storm";
