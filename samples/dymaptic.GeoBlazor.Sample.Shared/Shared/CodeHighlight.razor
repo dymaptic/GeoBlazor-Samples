@@ -1,6 +1,6 @@
 @using dymaptic.GeoBlazor.Sample.Shared.CodeHighlighting
 
-<div class="code-highlight-wrapper" @attributes="AdditionalAttributes">
+<div class="@CssClass" @attributes="SplatAttributes">
     <button class="copy-code-button" onclick="copyCode(this)" title="Copy code">
         <svg class="copy-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -22,4 +22,25 @@
 
     [Parameter(CaptureUnmatchedValues = true)]
     public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass =>
+        AdditionalAttributes?.TryGetValue("class", out object? additionalClass) is true
+        && !string.IsNullOrWhiteSpace(additionalClass?.ToString())
+            ? $"code-highlight-wrapper {additionalClass}"
+            : "code-highlight-wrapper";
+
+    private Dictionary<string, object>? SplatAttributes
+    {
+        get
+        {
+            if (AdditionalAttributes is null || !AdditionalAttributes.ContainsKey("class"))
+            {
+                return AdditionalAttributes;
+            }
+
+            Dictionary<string, object> attributes = new(AdditionalAttributes);
+            attributes.Remove("class");
+            return attributes;
+        }
+    }
 }
