@@ -22,18 +22,9 @@ builder.Services.AddMemoryCache();
 WebApplication app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
 
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
-}
-
-app.UseStatusCodePagesWithReExecute("/samples/not-found", createScopeForStatusCodePages: true);
-
-// Every sample page lives under /samples, so this redirect keeps a link written against the pre-prefix site working on
-// this host. It is what lets the release-day bridge deploy this host behind the same URLs the site will serve.
+// Registered first, so the exception handler's and the status-code pages' internal re-execution never runs through it:
+// a re-executed path such as /Error or /samples/not-found is not a request for an old sample page.
 app.Use(async (context, next) =>
 {
     if (LegacySampleRoutes.Map(context.Request.Path) is { } target)
@@ -45,9 +36,20 @@ app.Use(async (context, next) =>
     await next(context);
 });
 
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+
+app.UseStatusCodePagesWithReExecute("/samples/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
-app.UseOutputCache();
+
+// The rate limiter sits above the output cache so a cached proxy response still counts toward the per-client limit.
 app.UseRateLimiter();
+app.UseOutputCache();
 
 app.UseStaticFiles();
 app.MapStaticAssets();

@@ -44,10 +44,12 @@
     [Parameter]
     public string? PageRoute { get; set; }
 
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        base.OnInitialized();
+        base.OnParametersSet();
 
+        // OnParametersSet rather than OnInitialized: navigating from one unmatched /samples/<x> to another reuses this
+        // component instance, and only the parameter set runs again.
         if (!string.IsNullOrWhiteSpace(PageRoute))
         {
             NavigationManager.NotFound();

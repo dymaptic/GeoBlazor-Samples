@@ -12,7 +12,7 @@ namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 ///     A derived page that overrides <see cref="ComponentBase.OnAfterRenderAsync" /> must call the base implementation,
 ///     otherwise the handshake never completes.
 /// </remarks>
-public abstract class GeoBlazorMapPage : ComponentBase
+public abstract class GeoBlazorMapPage : ComponentBase, IDisposable
 {
     [Inject]
     public required JsModuleManager JsModuleManager { get; set; }
@@ -30,6 +30,34 @@ public abstract class GeoBlazorMapPage : ComponentBase
     /// </remarks>
     [Inject]
     public required IJSRuntime JavaScriptRuntime { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // The layout resolves the browser's theme after this page first renders, so the map view it renders starts on
+        // the config fallback. Re-render this page when the answer arrives; that hands the new value to the view, which
+        // is what applies it.
+        LayoutService.ThemeChanged += OnThemeChanged;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    ///     Releases the layout subscription. A derived page that overrides this must call the base implementation.
+    /// </summary>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing) return;
+
+        LayoutService.ThemeChanged -= OnThemeChanged;
+    }
 
     /// <summary>
     ///     Starts the handshake once the circuit is interactive, before this page's subtree renders. Interop is not
@@ -68,13 +96,30 @@ public abstract class GeoBlazorMapPage : ComponentBase
 
     /// <remarks>
     ///     The interceptors are installed before initialization because they carry the correctness requirement: the WFS
-    ///     and WMS samples only reach their services through the host's /proxy endpoint.
+    ///     and WMS samples only reach their services through the host's /samples/proxy endpoint.
     /// </remarks>
     private async Task InitializeGeoBlazorJavaScript()
     {
         IJSObjectReference core = await JsModuleManager.GetCoreJsModule(JavaScriptRuntime, CancellationToken.None);
         await JavaScriptRuntime.InvokeVoidIfConnectedAsync("setInterceptors", core);
         await JavaScriptRuntime.InvokeVoidIfConnectedAsync("initializeGeoBlazor", core);
+    }
+
+    private void OnThemeChanged()
+    {
+        _ = ApplyThemeChange();
+    }
+
+    private async Task ApplyThemeChange()
+    {
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The page was disposed between the theme change and this call, which is the one case with nothing to do.
+        }
     }
 
     private Task? _initialization;

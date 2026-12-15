@@ -25,8 +25,9 @@ namespace dymaptic.GeoBlazor.Sample.Server;
 /// <remarks>
 ///     The proxy used to be an open forwarder inside a host that served nothing but samples. It now shares an origin
 ///     with geoblazor.com's account and staff sessions, so it forwards only to hosts named in
-///     <see cref="SampleProxyOptions.AllowedHosts" />, only over HTTPS, only to addresses outside the private ranges,
-///     and only for the response types a map request produces.
+///     <see cref="SampleProxyOptions.AllowedHosts" />, only over HTTPS to the default port, only to addresses outside
+///     the private ranges, and only for the response types a map request produces. Every relayed response is also
+///     sandboxed, because an allowed host could otherwise hand back a document that runs script on this origin.
 /// </remarks>
 public static class ServerProxy
 {
@@ -41,6 +42,7 @@ public static class ServerProxy
     public static IServiceCollection AddSampleProxy(this IServiceCollection services)
     {
         services.AddOptions<SampleProxyOptions>().BindConfiguration(SampleProxyOptions.SectionName);
+        services.AddMemoryCache();
 
 #pragma warning disable EXTEXP0001
         services.AddHttpClient(nameof(ServerProxy))
@@ -132,40 +134,48 @@ public static class ServerProxy
     }
 
     /// <summary>
-    ///     Resolves the upstream name here, refuses it when every address it holds is private, and connects to the
-    ///     address that was checked. Resolving and connecting in one step is what stops a name that passes a public
-    ///     address check from later answering with a loopback one.
+    ///     Resolves the upstream name here, drops every address in a private range, and connects to the first of the
+    ///     rest that answers. Resolving and connecting in one step is what stops a name that passes a public address
+    ///     check from later answering with a loopback one.
     /// </summary>
     private static async ValueTask<Stream> ConnectOutsidePrivateNetworks(SocketsHttpConnectionContext context,
         CancellationToken cancellationToken)
     {
         IPAddress[] addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, cancellationToken);
 
-        IPAddress? allowed = addresses.FirstOrDefault(address => !IsPrivateAddress(address));
+        IPAddress[] allowed = addresses.Where(address => !IsPrivateAddress(address)).ToArray();
 
-        if (allowed is null)
+        if (allowed.Length == 0)
         {
-            throw new HttpRequestException(
+            throw new BlockedUpstreamException(
                 $"The proxy refuses to reach '{context.DnsEndPoint.Host}', whose addresses are all private.");
         }
 
-        Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        // The default handler tries every resolved address in turn, so a host with several records still answers when
+        // one of them is down or has no route. Dropping to the first public address alone would fail it outright.
+        Exception? lastError = null;
 
-        try
+        foreach (IPAddress address in allowed)
         {
-            await socket.ConnectAsync(new IPEndPoint(allowed, context.DnsEndPoint.Port), cancellationToken);
+            Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
 
-            return new NetworkStream(socket, ownsSocket: true);
-        }
-        catch
-        {
-            socket.Dispose();
+            try
+            {
+                await socket.ConnectAsync(new IPEndPoint(address, context.DnsEndPoint.Port), cancellationToken);
 
-            throw;
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch (Exception exception) when (exception is SocketException or OperationCanceledException)
+            {
+                socket.Dispose();
+                lastError = exception;
+            }
         }
+
+        throw new HttpRequestException($"The proxy could not connect to '{context.DnsEndPoint.Host}'.", lastError);
     }
 
-    private static bool IsPrivateAddress(IPAddress address)
+    internal static bool IsPrivateAddress(IPAddress address)
     {
         if (address.IsIPv4MappedToIPv6)
         {
@@ -176,12 +186,25 @@ public static class ServerProxy
 
         if (address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any)) return true;
 
+        byte[] octets = address.GetAddressBytes();
+
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
         {
-            return address.IsIPv6LinkLocal || (address.GetAddressBytes()[0] & 0xFE) == 0xFC;
-        }
+            // fe80::/10 link-local together with fec0::/10 deprecated site-local, fc00::/7 unique-local, ff00::/8
+            // multicast.
+            if ((octets[0] & 0xFE) == 0xFC || (octets[0] & 0xFE) == 0xFE || octets[0] == 0xFF) return true;
 
-        byte[] octets = address.GetAddressBytes();
+            // 64:ff9b::/96 NAT64 and 2002::/16 6to4 carry an IPv4 address that could itself be private.
+            bool nat64 = octets[0] == 0x00 && octets[1] == 0x64 && octets[2] == 0xFF && octets[3] == 0x9B;
+
+            if (nat64) return IsPrivateAddress(new IPAddress(octets[12..16]));
+
+            bool sixtoFour = octets[0] == 0x20 && octets[1] == 0x02;
+
+            if (sixtoFour) return IsPrivateAddress(new IPAddress(octets[2..6]));
+
+            return false;
+        }
 
         return octets[0] switch
         {
@@ -193,7 +216,7 @@ public static class ServerProxy
             192 when octets[1] == 168 => true,
             100 when octets[1] >= 64 && octets[1] <= 127 => true,
             >= 224 => true,
-            _ => false
+            _ => address.Equals(WireServerAddress)
         };
     }
 
@@ -231,6 +254,13 @@ public static class ServerProxy
         if (!Uri.TryCreate(targetUrl, UriKind.Absolute, out Uri? target))
         {
             return Microsoft.AspNetCore.Http.Results.Problem("Proxy error: the 'url' value is not a valid URL.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (!target.IsDefaultPort)
+        {
+            return Microsoft.AspNetCore.Http.Results.Problem(
+                "Proxy error: the upstream must use the default HTTPS port.",
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
@@ -319,7 +349,7 @@ public static class ServerProxy
                 return Microsoft.AspNetCore.Http.Results.StatusCode((int)response.StatusCode);
             }
 
-            string contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+            string contentType = response.Content.Headers.ContentType?.ToString() ?? "application/octet-stream";
 
             if (!IsAllowedContentType(contentType))
             {
@@ -338,9 +368,16 @@ public static class ServerProxy
                     "Samples:Proxy:Enforce is false.", contentType, targetUrl);
             }
 
-            await using Stream upstream = await response.Content.ReadAsStreamAsync(context.RequestAborted);
+            // The resilience timeouts end when the response headers arrive, so the body needs its own deadline: an
+            // upstream that sends headers and then stalls would otherwise hold this request and its buffer open.
+            using CancellationTokenSource bodyCancellation =
+                CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
 
-            byte[]? body = await ReadBoundedAsync(upstream, MaxResponseBytes, context.RequestAborted);
+            bodyCancellation.CancelAfter(BodyTimeout);
+
+            await using Stream upstream = await response.Content.ReadAsStreamAsync(bodyCancellation.Token);
+
+            byte[]? body = await ReadBoundedAsync(upstream, MaxResponseBytes, bodyCancellation.Token);
 
             if (body is null)
             {
@@ -349,9 +386,20 @@ public static class ServerProxy
                     statusCode: StatusCodes.Status502BadGateway);
             }
 
+            // nosniff keeps the browser from deciding the type; the sandbox keeps a document the allowed host chose to
+            // send, such as an SVG or an XML error page, from running script on this origin if someone opens it.
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            context.Response.Headers["Content-Security-Policy"] = "sandbox; default-src 'none'";
+            context.Response.Headers["Content-Disposition"] = "inline";
 
             return Microsoft.AspNetCore.Http.Results.Bytes(body, contentType);
+        }
+        catch (BlockedUpstreamException ex)
+        {
+            logger.LogWarning("Proxy refused the upstream address: {Message}", ex.Message);
+
+            return Microsoft.AspNetCore.Http.Results.Problem($"Proxy error: {ex.Message}",
+                statusCode: StatusCodes.Status403Forbidden);
         }
         catch (HttpRequestException ex)
         {
@@ -372,20 +420,26 @@ public static class ServerProxy
         }
     }
 
-    private static bool IsAllowedHost(string host, SampleProxyOptions options)
+    internal static bool IsAllowedHost(string host, SampleProxyOptions options)
     {
         return options.AllowedHosts.Any(allowed => host.Equals(allowed, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
-    ///     A map request produces JSON, GeoJSON, XML, GML, KML, or an image. Anything else, such as an HTML page, is not
-    ///     something a sample page needs and is not relayed on this host's origin.
+    ///     A map request produces JSON, GeoJSON, XML, GML, KML, or an image. A document type is not something a sample
+    ///     page needs and is not relayed on this host's origin, because a document is what a browser will run.
     /// </summary>
-    private static bool IsAllowedContentType(string mediaType)
+    /// <remarks>
+    ///     SVG stays allowed because a WMS can answer with it and it renders inertly inside an image element. The
+    ///     sandbox header this endpoint always sets covers the case where someone opens that SVG directly.
+    /// </remarks>
+    internal static bool IsAllowedContentType(string contentType)
     {
-        return mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
-            || mediaType.Contains("json", StringComparison.OrdinalIgnoreCase)
-            || mediaType.Contains("xml", StringComparison.OrdinalIgnoreCase);
+        if (contentType.Contains("html", StringComparison.OrdinalIgnoreCase)) return false;
+
+        return contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+            || contentType.Contains("json", StringComparison.OrdinalIgnoreCase)
+            || contentType.Contains("xml", StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<byte[]?> ReadBoundedAsync(Stream stream, int limit, CancellationToken cancellationToken)
@@ -422,13 +476,15 @@ public static class ServerProxy
     ///     earns a retry: a timeout, a transport error, or a server error or throttling status. A name that
     ///     does not resolve, an address that does not accept connections, and a request the upstream
     ///     rejected as invalid fail the same way every time, so retrying them only delays the error the
-    ///     caller needs to see.
+    ///     caller needs to see. An address the proxy refuses is in that last group: retrying it would only
+    ///     repeat the same DNS answer and the same refusal.
     /// </summary>
     private static bool IsTransientException(Exception exception)
     {
         return exception switch
         {
             TimeoutRejectedException => true,
+            BlockedUpstreamException => false,
             HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } => false,
             HttpRequestException { InnerException: SocketException { SocketErrorCode: SocketError.HostNotFound } } =>
                 false,
@@ -485,8 +541,22 @@ public static class ServerProxy
     /// </summary>
     private const int MaxResponseBytes = 25 * 1024 * 1024;
 
+    /// <summary>
+    ///     Azure's virtual IP for the host agent, which is inside 168.63.129.16 and would otherwise pass every private
+    ///     range check.
+    /// </summary>
+    private static readonly IPAddress WireServerAddress = IPAddress.Parse("168.63.129.16");
+
+    private static readonly TimeSpan BodyTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan RetryMaxDelay = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan TotalTimeout = TimeSpan.FromSeconds(95);
+
+
+    /// <summary>
+    ///     Raised when every address a name resolves to is one the proxy will not connect to. It is its own type so the
+    ///     retry policy can tell a refusal, which will never succeed, from a transport failure that might.
+    /// </summary>
+    private sealed class BlockedUpstreamException(string message) : Exception(message);
 }

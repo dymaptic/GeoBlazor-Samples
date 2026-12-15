@@ -11,6 +11,11 @@ namespace dymaptic.GeoBlazor.Sample.Server;
 ///     Two callers use it: the samples' own host, so a bookmarked URL keeps working after the prefix lands, and
 ///     geoblazor.com, which redirects the retired <c>samples.geoblazor.com</c> host through the same mapping. Keeping
 ///     one table means the two cannot disagree about where a page went.
+///     <para>
+///         The fallback below moves any extension-less path, so mount this only on a host that serves nothing but
+///         samples, or on the retired samples host where every path was a sample path. On a host that also serves its
+///         own pages, an extension-less path of its own would be sent under the prefix.
+///     </para>
 /// </remarks>
 public static class LegacySampleRoutes
 {
@@ -65,11 +70,17 @@ public static class LegacySampleRoutes
 
     private static bool IsPageLike(string lowerPath)
     {
+        // The old /living-atlas/{mapType}/{portalIdOrUrl} route accepted a portal URL as its last segment, and a URL
+        // carries dots. That shape is page-like whatever its last segment looks like.
+        if (lowerPath.StartsWith($"{LivingAtlasPrefix}/", StringComparison.Ordinal)) return true;
+
         int lastSlash = lowerPath.LastIndexOf('/');
         string lastSegment = lastSlash < 0 ? lowerPath : lowerPath[(lastSlash + 1)..];
 
         return !lastSegment.Contains('.');
     }
+
+    private const string LivingAtlasPrefix = "/living-atlas";
 
     private static readonly string[] FrameworkOwnedPrefixes = ["/_framework", "/_content", "/_blazor"];
 

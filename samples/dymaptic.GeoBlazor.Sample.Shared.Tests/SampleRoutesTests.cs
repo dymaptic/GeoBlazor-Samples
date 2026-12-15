@@ -23,7 +23,7 @@ public class SampleRoutesTests
         Assert.AreNotEqual(0, templates.Length, "No page routes were found at all.");
 
         string[] unprefixed = templates
-            .Where(template => !template.StartsWith(SampleRoutes.Prefix, StringComparison.Ordinal))
+            .Where(template => !IsUnderPrefix(template))
             .ToArray();
 
         Assert.IsEmpty(unprefixed,
@@ -120,6 +120,23 @@ public class SampleRoutesTests
         Assert.IsNull(LegacySampleRoutes.Map("/favicon.ico"));
     }
 
+    [TestMethod]
+    public void AnOldLivingAtlasLinkKeepsItsUrlSegment()
+    {
+        // The old /living-atlas/{mapType}/{portalIdOrUrl} route accepted a URL, so its last segment carries dots.
+        Assert.AreEqual("/samples/living-atlas/2d/https://www.arcgis.com/home/item.html?id=abc",
+            Mapped("/living-atlas/2d/https://www.arcgis.com/home/item.html?id=abc"));
+    }
+
+    [TestMethod]
+    public void APageLikePathThatIsNotARetiredRouteStillMovesUnderThePrefix()
+    {
+        // The fallback exists so an unlisted sample page written against the pre-prefix site still lands somewhere
+        // useful. It is also why the middleware belongs on a host that serves nothing but samples.
+        Assert.AreEqual("/samples/health", Mapped("/health"));
+        Assert.AreEqual("/samples/keys", Mapped("/keys"));
+    }
+
     private static string Mapped(string path)
     {
         return LegacySampleRoutes.Map(path)?.Value ?? string.Empty;
@@ -131,6 +148,13 @@ public class SampleRoutesTests
             .SelectMany(type => type.GetCustomAttributes<RouteAttribute>())
             .Select(attribute => attribute.Template)
             .ToArray();
+    }
+
+    private static bool IsUnderPrefix(string template)
+    {
+        // A plain StartsWith would also accept /samplesfoo.
+        return template.Equals(SampleRoutes.Prefix, StringComparison.Ordinal)
+            || template.StartsWith($"{SampleRoutes.Prefix}/", StringComparison.Ordinal);
     }
 
     /// <summary>

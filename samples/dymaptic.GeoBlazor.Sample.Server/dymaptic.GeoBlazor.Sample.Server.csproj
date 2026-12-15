@@ -9,6 +9,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="dymaptic.GeoBlazor.Sample.Shared.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\dymaptic.GeoBlazor.Sample.Shared\dymaptic.GeoBlazor.Sample.Shared.csproj" />
         <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
     </ItemGroup>

@@ -22,14 +22,21 @@
     <Import Project="$(GeoBlazorSamplesHostProps)"
             Condition="Exists('$(GeoBlazorSamplesHostProps)')" />
 
+    <!-- A bare NuGet version is a minimum, so restore would take a newer library whenever the pinned one is missing or
+         unlisted, which defeats the pin. Bracket the host's value to make it exact; a plain samples checkout keeps the
+         floating reference. -->
+    <PropertyGroup>
+        <GeoBlazorPackageReferenceVersion Condition="'$(GeoBlazorPackageVersion)' != ''">[$(GeoBlazorPackageVersion)]</GeoBlazorPackageReferenceVersion>
+        <GeoBlazorPackageReferenceVersion Condition="'$(GeoBlazorPackageVersion)' == ''">*</GeoBlazorPackageReferenceVersion>
+    </PropertyGroup>
+
     <!-- A host props file that names no version would silently fall back to the floating reference, which is exactly
          the failure the pinned version exists to prevent, so it fails the build instead. -->
     <Target Name="VerifyGeoBlazorPackageVersion"
             BeforeTargets="CollectPackageReferences;PrepareForBuild"
             Condition="Exists('$(GeoBlazorSamplesHostProps)')">
         <Error Condition="'$(GeoBlazorPackageVersion)' == ''"
-               Text="$(GeoBlazorSamplesHostProps) is present but GeoBlazorPackageVersion is empty. Set it in that file: a floating version would let a later deploy take a newer library without a pull request." />
-    </Target>
+               Text="$(GeoBlazorSamplesHostProps) is present but GeoBlazorPackageVersion is empty. Set it in that file: a floating version would let a later deploy take a newer library without a pull request." />    </Target>
 
     <!--
         By default, samples reference the dymaptic.GeoBlazor NuGet package with Version="*" (latest).

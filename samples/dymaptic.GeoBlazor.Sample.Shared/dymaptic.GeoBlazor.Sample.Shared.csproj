@@ -30,8 +30,7 @@
         </When>
         <Otherwise>
             <ItemGroup>
-                <PackageReference Include="dymaptic.GeoBlazor"
-                                  Version="$([MSBuild]::ValueOrDefault('$(GeoBlazorPackageVersion)', '*'))" />
+                <PackageReference Include="dymaptic.GeoBlazor" Version="$(GeoBlazorPackageReferenceVersion)" />
             </ItemGroup>
         </Otherwise>
     </Choose>
