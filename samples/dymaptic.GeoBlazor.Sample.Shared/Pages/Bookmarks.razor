@@ -89,62 +89,80 @@
     /// </summary>
     private async Task OnLayerViewCreate(LayerViewCreateEvent createEvent)
     {
+        if (createEvent.Layer is not FeatureLayer layer) return;
+
+        _layerView = createEvent.LayerView as FeatureLayerView;
+        if (_layerView is null) return;
+
         try
         {
-            if (createEvent.Layer is not FeatureLayer featureLayer) return;
+            if (_timeSliderWidget is not null)
+            {
+                // A time slider gets its range from the time-aware layer it animates
+                TimeInfo? timeInfo = layer.TimeInfo ?? await layer.GetTimeInfo();
+                TimeExtent? fullTimeExtent = timeInfo?.FullTimeExtent;
 
-            _layerView = createEvent.LayerView as FeatureLayerView;
+                if (fullTimeExtent is not null)
+                {
+                    // The full extent defines the slider's range, so it has to be applied first
+                    await _timeSliderWidget.SetFullTimeExtent(fullTimeExtent);
 
-            if (_timeSliderWidget is null) return;
+                    // Snap the thumbs to one stop per year of hurricane data
+                    await _timeSliderWidget.SetStops(new StopsByInterval(new TimeInterval(TemporalTime.Years, 1)));
 
-            // A time slider gets its range from the time-aware layer it animates
-            TimeInfo? timeInfo = featureLayer.TimeInfo ?? await featureLayer.GetTimeInfo();
-            TimeExtent? fullTimeExtent = timeInfo?.FullTimeExtent;
-
-            if (fullTimeExtent is null) return;
-
-            // The full extent defines the slider's range, so it has to be applied first
-            await _timeSliderWidget.SetFullTimeExtent(fullTimeExtent);
-
-            // Snap the thumbs to one stop per year of hurricane data
-            await _timeSliderWidget.SetStops(new StopsByInterval(new TimeInterval(TemporalTime.Years, 1)));
-
-            // TimeWindow mode animates the span between the two thumbs, so start with a one year window
-            await _timeSliderWidget.SetTimeExtent(new TimeExtent(fullTimeExtent.Start,
-                fullTimeExtent.Start?.AddYears(1)));
+                    // TimeWindow mode animates the span between the two thumbs. Keep a bookmark selected before
+                    // the layer view was created, otherwise start with a one year window.
+                    await _timeSliderWidget.SetTimeExtent(_selectedBookmark?.TimeExtent
+                        ?? new TimeExtent(fullTimeExtent.Start, fullTimeExtent.Start?.AddYears(1)));
+                }
+            }
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error setting TimeSliderWidget properties: {ex.Message}");
+        }
+
+        // A bookmark can be selected before its layer view exists. Apply that pending selection now.
+        if (_selectedBookmark is not null)
+        {
+            await ApplyFeatureEffect(_selectedBookmark);
         }
     }
 
     /// <summary>
     /// Setting feature layer effect to highlight the selected hurricane
     /// </summary>
-    private void OnBookmarkClick(BookmarkSelectEvent eventArgs)
+    private async Task OnBookmarkClick(BookmarkSelectEvent eventArgs)
+    {
+        _selectedBookmark = eventArgs.Bookmark;
+        if (_layerView is null) return;
+
+        await ApplyFeatureEffect(_selectedBookmark);
+    }
+
+    private async Task ApplyFeatureEffect(Bookmark bookmark)
     {
         if (_layerView is null) return;
 
-        var hurricaneName = eventArgs.Bookmark.Name;
-
         var featureEffect = new FeatureEffect("grayscale(100%) opacity(30%)",
-            filter: new LayerFeatureFilter(Where: $"Name = '{hurricaneName!.ToUpper()}'"));
-           
-        _ = _layerView.SetFeatureEffect(featureEffect);
+            filter: new LayerFeatureFilter(Where: $"Name = '{bookmark.Name!.ToUpper()}'"));
+
+        await _layerView.SetFeatureEffect(featureEffect);
     }
 
     /// <summary>
     /// Clearing the feature layer effect
     /// </summary>
-    private void OnClearFilterClick()
+    private async Task OnClearFilterClick()
     {
+        _selectedBookmark = null;
         if (_layerView is null) return;
-        _ = _layerView.SetFeatureEffect(null);
+        await _layerView.SetFeatureEffect(null);
     }
     
     private MapView? _mapView;
     private FeatureLayerView? _layerView;
+    private Bookmark? _selectedBookmark;
     private TimeSliderWidget? _timeSliderWidget;
     private WebMap? _webMap;
     private BookmarksWidget? _bookmarksWidget;
