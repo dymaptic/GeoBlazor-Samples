@@ -1,4 +1,4 @@
-﻿@page "/reverse-geolocator"
+﻿@page "/samples/reverse-geolocator"
 @inherits SamplePage
 @inject LocationService LocationService
 
@@ -16,7 +16,7 @@
     <p>Lat: @_latitude, Long: @_longitude</p>
     <p>Address: <b>@_address</b></p>
 }
-<MapView @ref="View" Longitude="-78.50169"
+<MapView Theme="@LayoutService.Theme" @ref="View" Longitude="-78.50169"
          Latitude="-0.21489"
          Zoom="12"
          Class="map-view"

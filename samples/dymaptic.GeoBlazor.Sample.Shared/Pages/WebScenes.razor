@@ -1,11 +1,11 @@
-﻿@page "/web-scene"
+﻿@page "/samples/web-scene"
 @inherits SamplePage
 <PageTitle>WebScene</PageTitle>
 <h1>WebScene</h1>
 <p class="instructions">
     A simple demo of loading a complete 3d WebScene from ArcGIS Online, including layers, icons, popups, and widgets.
 </p>
-<SceneView Class="map-view">
+<SceneView Theme="@LayoutService.Theme" Class="map-view">
     <WebScene>
         <PortalItem PortalItemId="579f97b2f3b94d4a8e48a5f140a6639b" />
     </WebScene>

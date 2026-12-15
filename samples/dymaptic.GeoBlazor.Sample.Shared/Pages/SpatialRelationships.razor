@@ -1,4 +1,4 @@
-﻿@page "/spatial-relationships"
+﻿@page "/samples/spatial-relationships"
 @inherits SamplePage
 
 @inject GeometryEngine GeometryEngine
@@ -11,7 +11,7 @@
     can also draw a new shape with the Sketch Tool.
 </p>
 
-<MapView @ref="_view"
+<MapView Theme="@LayoutService.Theme" @ref="_view"
          Longitude="-118.80500"
          Latitude="34.02700"
          Zoom="13"

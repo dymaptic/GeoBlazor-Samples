@@ -1,4 +1,4 @@
-﻿@page "/popup-edit"
+﻿@page "/samples/popup-edit"
 @inherits SamplePage
 
 <PageTitle>Popup with Edit Action</PageTitle>
@@ -12,7 +12,7 @@
     that the Editor works with feature layers that are editable. In this case, we have a service that is set 
     to allow only attribute editing.
 </p>
-<MapView @ref="_view"
+<MapView Theme="@LayoutService.Theme" @ref="_view"
          Longitude="-106.49"
          Latitude="31.8"
          Zoom="15"

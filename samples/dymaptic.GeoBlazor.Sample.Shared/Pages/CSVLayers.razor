@@ -1,4 +1,4 @@
-﻿@page "/csv-layer"
+﻿@page "/samples/csv-layer"
 @inherits SamplePage
 <h3>CSV Layers</h3>
 
@@ -14,7 +14,7 @@
 </div>
 
 
-<MapView @ref="_view" class="map-view" OnViewRendered="OnViewRendered">
+<MapView Theme="@LayoutService.Theme" @ref="_view" class="map-view" OnViewRendered="OnViewRendered">
     <Map>
         <Basemap>
             <PortalItem PortalItemId="3113eacc129942b4abde490a51aeb33f"/>

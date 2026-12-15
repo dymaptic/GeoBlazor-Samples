@@ -22,3 +22,26 @@
 #resultsDiv {
     overflow: auto;
 }
+/* The order-direction group is plain radio inputs; see the note in ImageryTileLayers.razor.css. */
+.order-direction {
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+}
+
+.order-direction-option {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    text-align: start;
+    white-space: nowrap;
+}
+
+.order-direction .order-direction-option input[type='radio'] {
+    position: static;
+    flex: 0 0 auto;
+    margin: 0;
+    accent-color: var(--calcite-ui-brand, #0079c1);
+}

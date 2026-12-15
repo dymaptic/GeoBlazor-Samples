@@ -6,9 +6,30 @@
     padding: 10px;
 }
 
-/* calcite-slider centers its handle and tick labels on the ends of the track, so it needs
-   horizontal room of its own to keep the min and max labels from being clipped. */
-.slider {
-    margin-inline: 1rem;
-    margin-block-end: 0.5rem;
+/* The stretch control is a pair of range inputs rather than a calcite-slider, so each row is laid out
+   explicitly: its label and readout on one line, the track filling the panel below. Note that ArcGIS moves
+   this panel's content into the LayerList's shadow tree, where a page stylesheet does not reach, so these
+   rules only take effect if the div is rendered outside it; the markup is laid out to read well either way. */
+.stretch-slider-row {
+    display: block;
+    inline-size: 100%;
+    margin-block: 0.5rem;
+    text-align: start;
+}
+
+.stretch-slider-label {
+    display: block;
+    margin-block-end: 0.25rem;
+}
+
+.stretch-slider-row input[type='range'] {
+    display: block;
+    position: static;
+    inline-size: 100%;
+    margin: 0;
+    accent-color: #0079c1;
+}
+
+.slider-value {
+    font-weight: 600;
 }

@@ -1,4 +1,4 @@
-﻿@page "/clustering-popups"
+﻿@page "/samples/clustering-popups"
 @inherits SamplePage
 
 <PageTitle>Clustering Popups</PageTitle>
@@ -11,7 +11,7 @@
     for the clusters along with a suggested clusterMinSize.
 </p>
 
-<MapView Class="map-view" @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" Class="map-view" @ref="_mapView"
          Center="@(new Point(80.20127, 22.12355))"
          Zoom="4"
          OnViewLayerviewCreate="OnLayerViewCreate">

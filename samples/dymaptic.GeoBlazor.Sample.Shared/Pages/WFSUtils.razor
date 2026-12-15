@@ -1,4 +1,4 @@
-@page "/wfsutils"
+@page "/samples/wfsutils"
 @inherits SamplePage
 
 <h3>WFS Utils</h3>
@@ -7,7 +7,7 @@
     This sample shows how you can use the wfsUtils class to browse FeatureTypes in the WFS service before adding them to your map. To do this, we use wfsUtils.getCapabilities, which executes the GetCapabilities request on the WFS service and returns the feature types.
 </p>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          class="map-view"
          Longitude="165"
          Latitude="-77.5"

@@ -1,4 +1,4 @@
-﻿@page "/edit-feature-data"
+﻿@page "/samples/edit-feature-data"
 @inherits SamplePage
 
 <PageTitle>Edit Feature Data</PageTitle>
@@ -8,7 +8,7 @@
     The Editor Widget has two modes. "Select" allows you to select, edit, and delete
     an existing feature. Clicking "New Feature" allows you to add a feature to the map.
 </p>
-<MapView Longitude="-118.80543"
+<MapView Theme="@LayoutService.Theme" Longitude="-118.80543"
          Latitude="34.03000"
          Zoom="13"
          Class="map-view"

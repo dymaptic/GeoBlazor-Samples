@@ -1,4 +1,4 @@
-﻿@page "/clustering"
+﻿@page "/samples/clustering"
 @inherits SamplePage
 <PageTitle>Clustering</PageTitle>
 <h1>Clustering</h1>
@@ -10,7 +10,7 @@
     cluster.
 </p>
 
-<MapView @ref="_mapView" Class="map-view"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView" Class="map-view"
          ExcludeApiKey="true" Scale="288895">
     <SpatialReference Wkid="5936"/>
     <Extent Xmax="2461436" Xmin="1270382"

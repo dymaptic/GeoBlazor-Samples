@@ -1,4 +1,4 @@
-﻿@page "/custom-popup-content"
+﻿@page "/samples/custom-popup-content"
 @inherits SamplePage
 
 <PageTitle>Custom Popup Content</PageTitle>
@@ -14,7 +14,7 @@
     and a <code>CreatorFunction</code> that parses the selected graphic for data.
 </p>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          Longitude="-98" Latitude="38.5" 
          Zoom="4" Class="map-view">
     <Map>

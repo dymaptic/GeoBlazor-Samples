@@ -1,4 +1,4 @@
-@page "/test"
+@page "/samples/test"
 @inherits GeoBlazorMapPage
 @inject GeometryEngine GeometryEngine
 @inject ProjectionEngine ProjectionEngine
@@ -18,7 +18,7 @@
         Is Inside Polygon: @(_isInside.HasValue ? _isInside.Value.ToString() : "N/A")
     </label>
 </div>
-<MapView Class="map-view">
+<MapView Theme="@LayoutService.Theme" Class="map-view">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisImagery" />

@@ -1,4 +1,4 @@
-@page "/projection"
+@page "/samples/projection"
 @inherits SamplePage
 @using System.Globalization
 @inject IJSRuntime JsRuntime
@@ -10,7 +10,7 @@
     sections of the map projection. Use the dropdown menu in the top right
     to change projections. The popup shows the center point of the projection.
 </p>
-<MapView @ref="View"
+<MapView Theme="@LayoutService.Theme" @ref="View"
          OnViewRendered="OnViewRendered"
          Longitude="-10"
          Latitude="30"

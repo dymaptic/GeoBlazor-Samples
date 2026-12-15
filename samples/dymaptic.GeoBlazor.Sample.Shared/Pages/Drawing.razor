@@ -1,4 +1,4 @@
-﻿@page "/drawing"
+﻿@page "/samples/drawing"
 @inherits SamplePage
 
 <PageTitle>Map</PageTitle>
@@ -95,7 +95,7 @@
     <h3>Click on Polygon to see Popup!</h3>
 </Accordion>
 
-<MapView Longitude="_longitude" Latitude="_latitude" Zoom="11" Class="map-view" PopupEnabled="true">
+<MapView Theme="@LayoutService.Theme" Longitude="_longitude" Latitude="_latitude" Zoom="11" Class="map-view" PopupEnabled="true">
     <Map>
         <Basemap>
             <PortalItem PortalItemId="716b600dbbac433faa4bec9220c76b3a" />

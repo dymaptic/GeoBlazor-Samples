@@ -30,7 +30,7 @@
         </When>
         <Otherwise>
             <ItemGroup>
-                <PackageReference Include="dymaptic.GeoBlazor" Version="*" />
+                <PackageReference Include="dymaptic.GeoBlazor" Version="$(GeoBlazorPackageReferenceVersion)" />
             </ItemGroup>
         </Otherwise>
     </Choose>

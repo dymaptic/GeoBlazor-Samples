@@ -1,4 +1,4 @@
-@page "/slider-visualization"
+@page "/samples/slider-visualization"
 @inherits SamplePage
 
 <PageTitle>Slider Visualization</PageTitle>
@@ -8,7 +8,7 @@
     controls each county's transparency. The same sample runs in Blazor Server, WebAssembly, and MAUI.
 </p>
 
-<MapView Class="map-view" Longitude="-98" Latitude="39" Zoom="4">
+<MapView Theme="@LayoutService.Theme" Class="map-view" Longitude="-98" Latitude="39" Zoom="4">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisLightGray" />

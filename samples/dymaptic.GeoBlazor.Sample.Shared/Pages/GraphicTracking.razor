@@ -1,4 +1,4 @@
-﻿@page "/graphic-tracking"
+﻿@page "/samples/graphic-tracking"
 @inherits SamplePage
 <PageTitle>Graphic Tracking</PageTitle>
 
@@ -13,7 +13,7 @@
     <button type="button" class="btn btn-secondary" @onclick="ResetGraphics">Reset</button>
     <button type="button" class="btn btn-accent" @onclick="CenterView">Center</button>
 </div>
-<MapView @ref="_view" Class="map-view" Latitude="_lat" Longitude="_lon" Zoom="13" OnViewRendered="OnViewRendered">
+<MapView Theme="@LayoutService.Theme" @ref="_view" Class="map-view" Latitude="_lat" Longitude="_lon" Zoom="13" OnViewRendered="OnViewRendered">
     <Map>
         <Basemap>
             <PortalItem PortalItemId="d582a9e953c44c09bb998c7d9b66f8d4" />

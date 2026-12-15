@@ -1,4 +1,4 @@
-﻿@page "/print-widget"
+﻿@page "/samples/print-widget"
 @inherits SamplePage
 <PageTitle>Print Widget</PageTitle>
 <h1>Print Widget</h1>
@@ -12,7 +12,7 @@
     Note: printing a SceneView is not possible at this time. Instead, see SceneView.takeScreenshot().
 </p>
 
-<MapView Class="map-view">
+<MapView Theme="@LayoutService.Theme" Class="map-view">
     <WebMap>
         <PortalItem PortalItemId="d6d830a7184f4971b8a2f42cd774d9a7" />
     </WebMap>

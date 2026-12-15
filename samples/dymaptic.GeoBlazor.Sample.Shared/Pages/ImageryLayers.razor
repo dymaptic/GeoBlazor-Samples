@@ -1,4 +1,4 @@
-﻿@page "/imagerylayer"
+﻿@page "/samples/imagerylayer"
 @inherits SamplePage
 
 <h3>Imagery Layers</h3>
@@ -20,7 +20,7 @@
     </div>
 </div>
 
-<MapView @ref="_view" class="map-view" 
+<MapView Theme="@LayoutService.Theme" @ref="_view" class="map-view" 
          Center="@(new Point(-100, 40))"
          Zoom="4"
          OnViewRendered="OnViewRendered">

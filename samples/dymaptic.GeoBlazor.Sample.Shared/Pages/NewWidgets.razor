@@ -1,4 +1,4 @@
-@page "/new-widgets"
+@page "/samples/new-widgets"
 @inherits SamplePage
 
 <PageTitle>New Widgets</PageTitle>
@@ -21,7 +21,7 @@
 @if (_selected is "NavigationToggle" or "AreaMeasurement3D" or "DirectLineMeasurement3D" or "Daylight"
     or "Slice" or "LineOfSight" or "ElevationProfile")
 {
-    <SceneView @key="_selected" Class="map-view" Tilt="65" Longitude="-122.4194" Latitude="37.7749" Zoom="15">
+    <SceneView Theme="@LayoutService.Theme" @key="_selected" Class="map-view" Tilt="65" Longitude="-122.4194" Latitude="37.7749" Zoom="15">
         <Map Ground="@("world-elevation")">
             <Basemap>
                 <BasemapStyle Name="BasemapStyleName.ArcgisImagery" />
@@ -55,7 +55,7 @@
 }
 else
 {
-    <MapView @key="_selected" Class="map-view" Zoom="12" Longitude="-122.4194" Latitude="37.7749">
+    <MapView Theme="@LayoutService.Theme" @key="_selected" Class="map-view" Zoom="12" Longitude="-122.4194" Latitude="37.7749">
         <Map>
             <Basemap>
                 <BasemapStyle Name="BasemapStyleName.ArcgisTopographic" />

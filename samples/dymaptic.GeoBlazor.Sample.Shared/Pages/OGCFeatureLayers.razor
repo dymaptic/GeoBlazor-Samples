@@ -1,4 +1,4 @@
-@page "/ogc-feature-layers"
+@page "/samples/ogc-feature-layers"
 @inherits SamplePage
 
 <h3>OGC Feature Layers</h3>
@@ -10,7 +10,7 @@
     <code>WebStyleSymbol</code>s. Use the filter to fade out features that do not match the selected NAVAID type.
 </p>
 
-<MapView @ref="_mapView"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
          class="map-view"
          Longitude="-8.9624771"
          Latitude="41.7458514"
@@ -20,7 +20,7 @@
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisLightGray" />
         </Basemap>
-        <OGCFeatureLayer Url="https://api-features.hidrografico.pt"
+        <OGCFeatureLayer Url="https://ogcapi.hidrografico.pt"
                          CollectionId="aton"
                          Copyright="<a href='https://www.hidrografico.pt/' target='_blank'>Instituto Hidrográfico</a>">
             <UniqueValueRenderer ValueExpression="@_valueExpression"
@@ -63,7 +63,7 @@
     public override List<NavMenu.PageLink> PageLinks =>
     [
         new("https://developers.arcgis.com/javascript/latest/sample-code/layers-ogcfeaturelayer/", "ArcGIS Maps SDK for JavaScript"),
-        new("https://api-features.hidrografico.pt", "Instituto Hidrográfico - Aids to Navigation (ATON)")
+        new("https://ogcapi.hidrografico.pt/collections/aton", "Instituto Hidrográfico - Aids to Navigation (ATON)")
     ];
 
     public override string Description =>
@@ -140,16 +140,16 @@
     private UniqueValueInfo[] _uniqueValueInfos =>
     [
         new UniqueValueInfo("Buoy",
-            new WebStyleSymbol(styleUrl: ShapeStyleUrl, name: "Circle 3_Shapes_3"),
+            new WebStyleSymbol(styleUrl: ShapeStyleUrl, name: "Circle 3 (40%)_Shapes_3"),
             "Buoy"),
         new UniqueValueInfo("Ocean Data Acquisition System",
-            new WebStyleSymbol(styleUrl: ShapeStyleUrl, name: "Rectangle"),
+            new WebStyleSymbol(styleUrl: ShapeStyleUrl, name: "Rectangle_Shapes_3"),
             "Ocean Data Acquisition System"),
         new UniqueValueInfo("Raised Light Structure",
             new WebStyleSymbol(styleUrl: NauticalStyleUrl, name: "Lighthouse 1"),
             "Raised Light Structure"),
         new UniqueValueInfo("WindFloat",
-            new WebStyleSymbol(styleUrl: ShapeStyleUrl, name: "Triangle 3_Shapes_3"),
+            new WebStyleSymbol(styleUrl: ShapeStyleUrl, name: "Triangle 3 (40%)_Shapes_3"),
             "WindFloat"),
         new UniqueValueInfo("Other",
             new WebStyleSymbol(styleUrl: ShapeStyleUrl, name: "asterisk "),

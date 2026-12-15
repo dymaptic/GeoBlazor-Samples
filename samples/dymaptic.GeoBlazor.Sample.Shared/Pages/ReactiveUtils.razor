@@ -1,4 +1,4 @@
-﻿@page "/reactive-utils"
+﻿@page "/samples/reactive-utils"
 @inherits SamplePage
 @using System.Text.Json.Serialization
 @using Environment = Environment
@@ -201,7 +201,7 @@ else
     </Accordion>
 }
 
-<SceneView @ref="_view" Class="map-view" OnViewRendered="OnViewRendered"
+<SceneView Theme="@LayoutService.Theme" @ref="_view" Class="map-view" OnViewRendered="OnViewRendered"
            OnViewLayerviewCreate="OnLayerViewCreate">
     <WebScene>
         <PortalItem PortalItemId="0614ea1f9dd043e9ba157b9c20d3c538"/>

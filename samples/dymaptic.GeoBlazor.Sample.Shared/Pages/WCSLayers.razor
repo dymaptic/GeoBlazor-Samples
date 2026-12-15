@@ -1,4 +1,4 @@
-@page "/wcslayers"
+@page "/samples/wcslayers"
 @inherits SamplePage
 
 
@@ -12,7 +12,7 @@
     <button type="button" class="btn btn-accent" disabled="@(!_mapRendered)" @onclick="@(()=> AddRemoveWCSLayer(false))">Add/Remove new WCS Layer in without colorizing</button>
 </div>
 
-<MapView @ref="_view" class="map-view" OnViewRendered="OnViewRendered" PopupEnabled="false">
+<MapView Theme="@LayoutService.Theme" @ref="_view" class="map-view" OnViewRendered="OnViewRendered" PopupEnabled="false">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisLightGrayBase" />
@@ -78,7 +78,6 @@
     private async Task AddRemoveWCSLayer(bool colorized)
     {
         await SetCursor(true);
-        await Task.Delay(100);
 
         try
         {

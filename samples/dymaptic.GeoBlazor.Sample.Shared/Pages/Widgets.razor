@@ -1,4 +1,4 @@
-﻿@page "/widgets"
+﻿@page "/samples/widgets"
 @inherits SamplePage
 
 <PageTitle>Widgets</PageTitle>
@@ -127,7 +127,7 @@
 
 <div id="gallery-box"></div>
 
-<MapView Longitude="-40" Latitude="28" Zoom="2" Class="map-view">
+<MapView Theme="@LayoutService.Theme" Longitude="-40" Latitude="28" Zoom="2" Class="map-view">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisNavigation"/>

@@ -1,4 +1,4 @@
-﻿@page "/group-layers"
+﻿@page "/samples/group-layers"
 @inherits SamplePage
 <PageTitle>Group Layers</PageTitle>
 <h1>Group Layers</h1>
@@ -6,7 +6,7 @@
     This sample uses a combination of layer effects and layer blending on multiple layers to make a country stand out from the rest of the map. 
     When the app loads, you will see the country of France will stand out from the rest. The user can then click on any country to highlight that country on the map.
 </p>
-<MapView Zoom="6"
+<MapView Theme="@LayoutService.Theme" Zoom="6"
          ExcludeApiKey="true"
          Center="@(new Point(2, 46))"
          Class="map-view"

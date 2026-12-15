@@ -1,4 +1,4 @@
-﻿@page "/hit-tests"
+﻿@page "/samples/hit-tests"
 @inherits SamplePage
 
 <PageTitle>Hit Tests</PageTitle>
@@ -8,7 +8,7 @@
     Hover over or click on a line on the map, and the "Hit Test" will return the hurricane name, category, and wind speed (knots).
 </p>
 
-<MapView @ref="_mapView" OnViewPointerMove="@(e => OnPointerMoveOrDown(e.X, e.Y))"
+<MapView Theme="@LayoutService.Theme" @ref="_mapView" OnViewPointerMove="@(e => OnPointerMoveOrDown(e.X, e.Y))"
          OnViewPointerDown="@(e => OnPointerMoveOrDown(e.X, e.Y))"
          OnViewLayerviewCreate="OnLayerViewCreate"
          Class="map-view"

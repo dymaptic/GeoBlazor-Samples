@@ -1,0 +1,21 @@
+@page "/"
+
+@* The samples live under /samples, and a page is not served at the host root. This host has no prerendered page to
+   send the browser to that path, so the first render does it and the router takes over from there. *@
+
+<PageTitle>GeoBlazor Samples</PageTitle>
+
+@code {
+
+    [Inject]
+    public required NavigationManager NavigationManager { get; set; }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // Replace rather than push, so the browser's back button does not return to a route that redirects again.
+        NavigationManager.NavigateTo(SampleRoutes.Href(string.Empty), replace: true);
+    }
+
+}

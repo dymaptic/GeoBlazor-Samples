@@ -1,4 +1,4 @@
-@page "/geojson-styles"
+@page "/samples/geojson-styles"
 @inherits SamplePage
 <PageTitle>Custom Styled GeoJSON Layers</PageTitle>
 <h1>Custom Styled GeoJSON Layers</h1>
@@ -29,7 +29,7 @@
     </div>
 </div>
 
-<MapView @ref="_mapView" 
+<MapView Theme="@LayoutService.Theme" @ref="_mapView" 
          Class="map-view" 
          Latitude="47.6101" 
          Longitude="-122.3421" 

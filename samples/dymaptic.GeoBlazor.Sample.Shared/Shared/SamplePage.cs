@@ -13,9 +13,6 @@ namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 public abstract class SamplePage : GeoBlazorMapPage
 {
     [Inject]
-    public required LayoutService LayoutService { get; set; }
-
-    [Inject]
     public required NavigationManager NavigationManager { get; set; }
 
     public abstract List<NavMenu.PageLink> PageLinks { get; }

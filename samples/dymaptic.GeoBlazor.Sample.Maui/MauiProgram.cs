@@ -37,8 +37,7 @@ public static class MauiProgram
             .Build();
         builder.Configuration.AddConfiguration(config);
         builder.Services.AddGeoBlazor(builder.Configuration);
-        builder.Services.AddScoped<LayoutService>();
-        builder.Services.AddSingleton<ISampleSourceProvider, SampleSourceProvider>();
+        builder.Services.AddGeoBlazorSamples();
 
         return builder.Build();
     }
