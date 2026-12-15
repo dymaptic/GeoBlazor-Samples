@@ -98,7 +98,7 @@
                 // The country is only drawn and zoomed to, so the query names no out fields.
             };
 
-            await HighlightCountry(query);
+            await _selection.QueueLatestAsync(() => HighlightCountry(query));
         }
     }
     
@@ -111,7 +111,9 @@
             // The country is only drawn and zoomed to, so the query names no out fields.
         };
 
-        await HighlightCountry(query);
+        // Clicks arrive faster than the country query and graphics swap finish. Queue the newest click so two
+        // selections cannot both clear and add a country graphic.
+        await _selection.QueueLatestAsync(() => HighlightCountry(query));
     }
 
     private async Task HighlightCountry(Query query)
@@ -138,6 +140,7 @@
         }
     }
 
+    private readonly SelectionCoordinator _selection = new();
     private MapView? _mapView;
     private GroupLayer? _groupLayer;
     private TileLayer? _worldImagery;

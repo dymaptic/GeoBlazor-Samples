@@ -8,7 +8,7 @@
 </p>
 
 <MapView Theme="@LayoutService.Theme" @ref="_mapView" Class="map-view" Longitude="-117.18" Latitude="34.06" Zoom="14"
-         OnViewClick="OnClick" Style="padding-right: 380px">
+         OnViewClick="OnClick" PopupEnabled="false" Style="padding-right: 380px">
     <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisDarkGrayBase" />
@@ -92,11 +92,50 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
+        int generation = _selectionGeneration;
+
+        if (_templateMode)
+        {
+            return;
+        }
+
+        // Clicks arrive faster than a selection finishes: each one costs a hit test, a query, and a highlight. Two
+        // selections in flight at once both see no highlight to remove and both create one, so the earlier highlight
+        // is never removed and several features stay selected. Queue the latest click instead, and run one selection
+        // at a time.
+        await _selection.QueueLatestAsync(() => HandleClick(clickEvent, generation));
+    }
+
+    private async Task HandleClick(ClickEvent clickEvent, int generation)
+    {
+        if (_templateMode || generation != _selectionGeneration)
+        {
+            return;
+        }
+
         await UnselectFeature();
+
+        if (_templateMode || generation != _selectionGeneration)
+        {
+            return;
+        }
+
         string cursor = await _mapView!.GetCursor();
+
+        if (_templateMode || generation != _selectionGeneration)
+        {
+            return;
+        }
+
         if (cursor != "crosshair")
         {
             ViewHitTestResult hitTestResult = (await _mapView.HitTest(clickEvent))!;
+
+            if (_templateMode || generation != _selectionGeneration)
+            {
+                return;
+            }
+
             if (hitTestResult.Results.Length == 0)
             {
                 ToggleEditingDivs("block", "none");
@@ -116,7 +155,7 @@
 
                 if (graphicHit.Graphic.Attributes.TryGetValue(_featureLayer.ObjectIdField!, out object? value))
                 {
-                    await SelectFeature(long.Parse(value!.ToString()!));
+                    await SelectFeature(long.Parse(value!.ToString()!), generation);
                 }
             }
         }
@@ -124,19 +163,40 @@
 
     // Takes ObjectId rather than long: converting an ObjectId built from a string value to long
     // yields 0, and the service returns objectId as a string from ApplyEdits.
-    private async Task SelectFeature(ObjectId objectId)
+    private async Task SelectFeature(ObjectId objectId, int? selectionGeneration = null,
+        bool allowDuringTemplate = false)
     {
+        bool stale() => selectionGeneration is not null &&
+            ((!allowDuringTemplate && _templateMode) || selectionGeneration != _selectionGeneration);
+
+        if (stale())
+        {
+            return;
+        }
+
         Query query = (await _featureLayer!.CreateQuery())!;
         query.ObjectIds = [objectId];
         query.OutFields = ["*"];
         query.ReturnGeometry = true;
         FeatureSet? queryResult = await _featureLayer.QueryFeatures(query);
+
+        if (stale())
+        {
+            return;
+        }
+
         if (queryResult?.Features is not null && queryResult.Features.Any())
         {
             _editFeature = queryResult.Features[0];
             await _form!.SetFeature(_editFeature);
 
-            _highlightHandle = await ((FeatureLayerView)_featureLayer.LayerView!).Highlight(_editFeature);
+            if (stale())
+            {
+                return;
+            }
+
+            await _selection.ReplaceHighlightAsync(
+                () => ((FeatureLayerView)_featureLayer.LayerView!).Highlight(_editFeature));
         }
     }
 
@@ -150,31 +210,75 @@
         }
 
         AttributesDictionary attributes = prototype.Attributes;
-        await UnselectFeature();
-        await _mapView!.SetCursor("crosshair");
-        await _mapView.AddReactiveListener<ClickEvent?>("click", async clickEvent =>
+        int placementGeneration = ++_selectionGeneration;
+        _templateMode = true;
+
+        try
         {
-            await _form!.SetFeature(null);
-            if (clickEvent?.MapPoint is not null)
+            await UnselectFeature();
+            await _mapView!.SetCursor("crosshair");
+            await _mapView.AddReactiveListener<ClickEvent?>("click", async clickEvent =>
             {
-                Point point = clickEvent.MapPoint.Clone();
-                #pragma warning disable BL0005
-                point.Z = null;
-                #pragma warning restore BL0005
-                _editFeature = new Graphic(point);
-                await _editFeature.Attributes.AddOrUpdate("IncidentType", attributes["IncidentType"]!);
-                var edits = new EditingEdits
+                if (placementGeneration != _selectionGeneration)
                 {
-                    AddFeatures = [_editFeature]
-                };
-                await ApplyEditsToIncidents(edits);
-                await _mapView.SetCursor("auto");
-            }
-            else
+                    return;
+                }
+
+                try
+                {
+                    await _form!.SetFeature(null);
+
+                    if (placementGeneration != _selectionGeneration)
+                    {
+                        return;
+                    }
+
+                    if (clickEvent?.MapPoint is not null)
+                    {
+                        Point point = clickEvent.MapPoint.Clone();
+                        #pragma warning disable BL0005
+                        point.Z = null;
+                        #pragma warning restore BL0005
+                        Graphic placementGraphic = new(point);
+                        await placementGraphic.Attributes.AddOrUpdate("IncidentType", attributes["IncidentType"]!);
+
+                        if (placementGeneration != _selectionGeneration)
+                        {
+                            return;
+                        }
+
+                        _editFeature = placementGraphic;
+                        var edits = new EditingEdits
+                        {
+                            AddFeatures = [placementGraphic]
+                        };
+                        await ApplyEditsToIncidents(edits, placementGeneration);
+                    }
+                    else
+                    {
+                        Console.WriteLine("event.mapPoint is not defined");
+                    }
+                }
+                finally
+                {
+                    if (placementGeneration == _selectionGeneration)
+                    {
+                        _templateMode = false;
+                        await _mapView.SetCursor("auto");
+                    }
+                }
+            }, true);
+        }
+        catch
+        {
+            if (placementGeneration == _selectionGeneration)
             {
-                Console.WriteLine("event.mapPoint is not defined");
+                _templateMode = false;
+                await _mapView!.SetCursor("auto");
             }
-        }, true);
+
+            throw;
+        }
     }
 
     private async Task OnFormSubmit(FeatureFormSubmitEvent submitEvent)
@@ -206,19 +310,37 @@
         }
     }
 
-    private async Task ApplyEditsToIncidents(EditingEdits edits)
+    private async Task ApplyEditsToIncidents(EditingEdits edits, int? placementGeneration = null)
     {
         try
         {
             EditsResult editsResult = (await _featureLayer!.ApplyEdits(edits))!;
+
+            if (placementGeneration is not null && placementGeneration != _selectionGeneration)
+            {
+                return;
+            }
+
             await UnselectFeature();
+
+            if (placementGeneration is not null && placementGeneration != _selectionGeneration)
+            {
+                return;
+            }
 
             // Set the panel state per edit type rather than flipping the current state: flipping
             // cancels itself out if this runs twice for one submit.
             if (editsResult.AddFeatureResults.Any())
             {
                 // Load the new feature into the form so its attributes can be filled in.
-                await SelectFeature(editsResult.AddFeatureResults[0].ObjectId!);
+                await SelectFeature(editsResult.AddFeatureResults[0].ObjectId!, placementGeneration,
+                    allowDuringTemplate: true);
+
+                if (placementGeneration is not null && placementGeneration != _selectionGeneration)
+                {
+                    return;
+                }
+
                 ToggleEditingDivs("none", "block");
             }
             else if (editsResult.UpdateFeatureResults.Any() ||
@@ -240,11 +362,7 @@
 
     private async Task UnselectFeature()
     {
-        if (_highlightHandle is not null)
-        {
-            await _highlightHandle.Remove();
-            _highlightHandle = null;
-        }
+        await _selection.ClearHighlightAsync();
     }
 
     private void ToggleEditingDivs(string addDiv, string attributesDiv)
@@ -264,11 +382,13 @@
         await _mapView!.SetCursor("auto");
     }
 
+    private readonly SelectionCoordinator _selection = new();
     private MapView? _mapView;
     private FeatureLayer? _featureLayer;
-    private ResourceHandle? _highlightHandle;
     private FeatureFormWidget? _form;
     private Graphic? _editFeature;
+    private bool _templateMode;
+    private int _selectionGeneration;
     private string _addFeatureDivDisplayStyle = "block";
     private string _attributeEditingDisplayStyle = "none";
     private CustomOverlay? _sidebar;
