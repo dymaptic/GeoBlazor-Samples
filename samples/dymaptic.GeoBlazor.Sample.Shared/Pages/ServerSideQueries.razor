@@ -10,8 +10,9 @@
 <MapView Theme="@LayoutService.Theme" @ref="_mapView"
          OnViewClick="OnClick"
          OnViewLayerviewCreate="OnLayerViewCreate"
+         PopupEnabled="false"
          Class="map-view">
-    <Map PopupDisabled="true">
+    <Map>
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisDarkGray" />
         </Basemap>
@@ -84,16 +85,18 @@
     {
         // Clicks arrive faster than a server query finishes: an older query could finish last and replace the
         // newer popup features and click marker, leaving the highlight on the wrong feature. Queue the latest
-        // click instead, and run one query at a time.
-        await _selection.QueueLatestAsync(() => HandleClick(clickEvent));
+        // click instead, and run one query at a time. Capture the query type too, so a change made while this
+        // click waits affects the next click rather than the one already clicked.
+        string? queryType = _queryType;
+        await _selection.QueueLatestAsync(() => HandleClick(clickEvent, queryType));
     }
 
-    private async Task HandleClick(ClickEvent clickEvent)
+    private async Task HandleClick(ClickEvent clickEvent, string? queryType)
     {
         Query query = (await _featureLayer!.CreateQuery())!;
         query.Geometry = clickEvent.MapPoint;
-        query.Distance = Distance;
-        query.Units = Unit;
+        query.Distance = queryType == "distance" ? 0.5 : null;
+        query.Units = queryType == "distance" ? QueryUnits.Miles : null;
         query.SpatialRelationship = RestSpatialRelationship.Intersects;
         query.ReturnGeometry = true;
         query.ReturnQueryGeometry = true;
@@ -103,7 +106,7 @@
         await _mapView!.ClearGraphics();
         Graphic pointGraphic = new(clickEvent.MapPoint, _markerSymbol);
 
-        if (_queryType == "distance")
+        if (queryType == "distance")
         {
             Graphic buffer = new(result.QueryGeometry as Geometry, _bufferSymbol);
             await _mapView.AddGraphics([pointGraphic, buffer]);
@@ -115,13 +118,11 @@
 
         await _popup!.SetFeatures(result.Features ?? []);
 
-        // The default map and layer popup handling is disabled so it does not race this query's results with its
-        // own click hit-test. Open the popup from the query result instead, and close it when nothing matched.
+        // The view's and layer's default popup handling is disabled so it does not race this query's results with
+        // its own click hit-test. Open the popup from the query result instead, and close it when nothing matched.
         await _popup.SetOpen(result.Features is { Length: > 0 });
     }
 
-    private double? Distance => _queryType == "distance" ? 0.5 : null;
-    private QueryUnits? Unit => _queryType == "distance" ? QueryUnits.Miles : null;
     private MapView? _mapView;
     private PopupWidget? _popup;
     private FeatureLayer? _featureLayer;
