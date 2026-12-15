@@ -68,6 +68,8 @@ public partial class StyledGeoJSONLayers
     {
         try
         {
+            int generation = _selectionGeneration;
+
             if (feature.Layer is not GeoJSONLayer layer || layer.Visible == false)
             {
                 if (feature.Layer is not GeoJSONLayer)
@@ -75,25 +77,17 @@ public partial class StyledGeoJSONLayers
                     Console.WriteLine($"Feature layer is not a GeoJSONLayer. Graphic: {JsonSerializer.Serialize(feature)}");
                 }
 
-                _highlightedLayer = null;
-                await _selection.ClearHighlightAsync();
-
-                if (_mapView is not null)
-                {
-                    await _mapView.ClosePopup();
-                }
-
+                await ClearSelectionAsync();
                 return;
             }
 
+            _highlightedLayer = layer;
             GeoJSONLayerView layerView = _layerViews[layer];
             await _selection.ReplaceHighlightAsync(() => layerView.Highlight(feature));
-            _highlightedLayer = layer;
 
-            if (layer.Visible == false)
+            if (generation != _selectionGeneration)
             {
-                _highlightedLayer = null;
-                await _selection.ClearHighlightAsync();
+                await ClearSelectionAsync();
                 return;
             }
 
@@ -103,34 +97,41 @@ public partial class StyledGeoJSONLayers
             await _mapView!.GoTo(_initialExtent!);
             await Task.Delay(200);
 
-            if (layer.Visible == false)
+            if (generation != _selectionGeneration)
             {
-                _highlightedLayer = null;
-                await _selection.ClearHighlightAsync();
+                await ClearSelectionAsync();
                 return;
             }
 
             await _mapView.GoTo(buffer.Extent!);
 
-            if (layer.Visible == false)
+            if (generation != _selectionGeneration)
             {
-                _highlightedLayer = null;
-                await _selection.ClearHighlightAsync();
+                await ClearSelectionAsync();
                 return;
             }
 
             await _mapView.OpenPopup(new ViewPopupOpenOptions(Features: [feature], UpdateLocationEnabled: true));
 
-            if (layer.Visible == false)
+            if (generation != _selectionGeneration)
             {
-                _highlightedLayer = null;
-                await _selection.ClearHighlightAsync();
-                await _mapView.ClosePopup();
+                await ClearSelectionAsync();
             }
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
+        }
+    }
+
+    private async Task ClearSelectionAsync()
+    {
+        _highlightedLayer = null;
+        await _selection.ClearHighlightAsync();
+
+        if (_mapView is not null)
+        {
+            await _mapView.ClosePopup();
         }
     }
     
@@ -155,13 +156,8 @@ public partial class StyledGeoJSONLayers
 
         if (!visible && ReferenceEquals(_highlightedLayer, layer))
         {
-            _highlightedLayer = null;
-            await _selection.ClearHighlightAsync();
-
-            if (_mapView is not null)
-            {
-                await _mapView.ClosePopup();
-            }
+            _selectionGeneration++;
+            await ClearSelectionAsync();
         }
     }
 
@@ -170,6 +166,7 @@ public partial class StyledGeoJSONLayers
     private readonly SelectionCoordinator _selection = new();
     private Extent? _initialExtent;
     private GeoJSONLayer? _highlightedLayer;
+    private int _selectionGeneration;
     private MapView? _mapView;
     private PopupWidget? _popupWidget;
     private GeoJSONLayer? _pointsLayer;
