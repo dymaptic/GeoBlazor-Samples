@@ -92,6 +92,15 @@
 
     private async Task OnClick(ClickEvent clickEvent)
     {
+        // Clicks arrive faster than a selection finishes: each one costs a hit test, a query, and a highlight. Two
+        // selections in flight at once both see no highlight to remove and both create one, so the earlier highlight
+        // is never removed and several features stay selected. Queue the latest click instead, and run one selection
+        // at a time.
+        await _selection.QueueLatestAsync(() => HandleClick(clickEvent));
+    }
+
+    private async Task HandleClick(ClickEvent clickEvent)
+    {
         await UnselectFeature();
         string cursor = await _mapView!.GetCursor();
         if (cursor != "crosshair")
@@ -136,7 +145,8 @@
             _editFeature = queryResult.Features[0];
             await _form!.SetFeature(_editFeature);
 
-            _highlightHandle = await ((FeatureLayerView)_featureLayer.LayerView!).Highlight(_editFeature);
+            await _selection.ReplaceHighlightAsync(
+                () => ((FeatureLayerView)_featureLayer.LayerView!).Highlight(_editFeature));
         }
     }
 
@@ -240,11 +250,7 @@
 
     private async Task UnselectFeature()
     {
-        if (_highlightHandle is not null)
-        {
-            await _highlightHandle.Remove();
-            _highlightHandle = null;
-        }
+        await _selection.ClearHighlightAsync();
     }
 
     private void ToggleEditingDivs(string addDiv, string attributesDiv)
@@ -264,9 +270,9 @@
         await _mapView!.SetCursor("auto");
     }
 
+    private readonly SelectionCoordinator _selection = new();
     private MapView? _mapView;
     private FeatureLayer? _featureLayer;
-    private ResourceHandle? _highlightHandle;
     private FeatureFormWidget? _form;
     private Graphic? _editFeature;
     private string _addFeatureDivDisplayStyle = "block";

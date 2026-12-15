@@ -59,13 +59,15 @@ public partial class StyledGeoJSONLayers
 
     private async Task GoToLocation(Graphic feature)
     {
+        // Button clicks can arrive before the previous zoom and highlight finish. Queue the newest click and
+        // serialize the highlight swap so rapid clicks cannot orphan a highlight handle.
+        await _selection.QueueLatestAsync(() => ShowFeature(feature));
+    }
+
+    private async Task ShowFeature(Graphic feature)
+    {
         try
         {
-            if (_highlightHandle is not null)
-            {
-                await _highlightHandle.Remove();
-            }
-
             if (feature.Layer is not GeoJSONLayer)
             {
                 Console.WriteLine($"Feature layer is not a GeoJSONLayer. Graphic: {JsonSerializer.Serialize(feature)}");
@@ -73,7 +75,7 @@ public partial class StyledGeoJSONLayers
             }
 
             GeoJSONLayerView layerView = _layerViews[(GeoJSONLayer)feature.Layer!];
-            _highlightHandle = await layerView.Highlight(feature);
+            await _selection.ReplaceHighlightAsync(() => layerView.Highlight(feature));
             // create a buffer around the feature geometry
             Polygon buffer = (await GeometryEngine.GeodesicBuffer(feature.Geometry!, 100))!;
             await _mapView!.ClosePopup();
@@ -109,8 +111,8 @@ public partial class StyledGeoJSONLayers
 
     private Dictionary<GeoJSONLayer, List<Graphic>> _features = [];
     private Dictionary<GeoJSONLayer, GeoJSONLayerView> _layerViews = [];
+    private readonly SelectionCoordinator _selection = new();
     private Extent? _initialExtent;
-    private ResourceHandle? _highlightHandle;
     private MapView? _mapView;
     private PopupWidget? _popupWidget;
     private GeoJSONLayer? _pointsLayer;
