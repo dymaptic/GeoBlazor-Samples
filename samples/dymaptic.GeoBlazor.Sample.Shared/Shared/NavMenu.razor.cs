@@ -240,7 +240,7 @@ public partial class NavMenu
         new(SampleRoutes.Href("apply-edits"), "Apply Edits", "oi-check", Category: Categories.Interaction),
         new(SampleRoutes.Href("sketch-as-editor"), "Sketch as Editor", null, "sketchEditor.svg",
             Category: Categories.Interaction),
-        new(SampleRoutes.Href("trigger-update"), "Trigger Sketch Update", "oi-arrow-right",
+        new(SampleRoutes.Href("trigger-update"), "Trigger Sketch Update", "oi-move",
             Category: Categories.Interaction),
         new(SampleRoutes.Href("highlight-features-by-geometry"), "Highlight by Geometry", "oi-target",
             Category: Categories.Interaction),

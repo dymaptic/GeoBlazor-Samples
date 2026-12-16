@@ -28,7 +28,7 @@
     }
 </div>
 
-<MapView Theme="@LayoutService.Theme" @ref="_mapView"
+<MapView Theme="@LayoutService.Theme"
          Class="map-view"
          Longitude="-118.80543"
          Latitude="34.03"
@@ -93,7 +93,7 @@
         }
 
         _updating = true;
-        _statusMessage = null;
+        _statusMessage = "Starting update...";
 
         // Passing null uses the widget's default UpdateOptions, which select the transform tool.
         await _sketchWidget.TriggerUpdate([_graphic], null);
@@ -150,7 +150,6 @@
     private readonly SimpleFillSymbol _fillSymbol = new(new Outline(new MapColor("white"), 1),
         new MapColor(20, 130, 200, 0.6));
 
-    private MapView? _mapView;
     private GraphicsLayer? _layer;
     private SketchWidget? _sketchWidget;
     private Graphic? _graphic;
