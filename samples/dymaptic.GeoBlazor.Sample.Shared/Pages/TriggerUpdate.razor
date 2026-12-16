@@ -1,0 +1,161 @@
+@page "/samples/trigger-update"
+@inherits SamplePage
+
+<PageTitle>Trigger a Sketch Update</PageTitle>
+<h1>Trigger a Sketch Update</h1>
+
+<p class="instructions">
+    This sample calls <code>SketchWidget.TriggerUpdate([graphic], null)</code> from C# to begin an interactive
+    update on a polygon in a <code>GraphicsLayer</code>. Passing <code>null</code> for the update options uses the
+    widget's defaults, so the transform tool opens on the polygon. Drag or reshape the polygon, then click
+    <strong>Complete</strong> to accept the change or <strong>Cancel</strong> to discard it. The status line reports
+    the update event's state and tool.
+</p>
+
+<div class="spaced-row editor-toolbar">
+    <button id="trigger-update-btn" type="button" class="btn btn-primary" @onclick="StartUpdate"
+            disabled="@(!_ready || _updating)">
+        Trigger update
+    </button>
+    @if (_updating)
+    {
+        <button id="complete-update-btn" type="button" class="btn btn-primary" @onclick="CompleteUpdate">Complete</button>
+        <button id="cancel-update-btn" type="button" class="btn btn-secondary" @onclick="CancelUpdate">Cancel</button>
+    }
+    @if (_statusMessage is not null)
+    {
+        <span id="trigger-update-status" class="status-pill" role="status">@_statusMessage</span>
+    }
+</div>
+
+<MapView Theme="@LayoutService.Theme" @ref="_mapView"
+         Class="map-view"
+         Longitude="-118.80543"
+         Latitude="34.03"
+         Zoom="10"
+         OnViewRendered="OnViewRendered">
+    <Map>
+        <Basemap>
+            <BasemapStyle Name="BasemapStyleName.ArcgisNavigation" />
+        </Basemap>
+        <GraphicsLayer @ref="_layer" />
+    </Map>
+    <SketchWidget @ref="_sketchWidget"
+                  Layer="@_layer"
+                  Position="OverlayPosition.TopRight"
+                  OnUpdate="HandleUpdate" />
+</MapView>
+
+@code {
+
+    public override List<NavMenu.PageLink> PageLinks =>
+    [
+        new("https://developers.arcgis.com/javascript/latest/references/core/widgets/Sketch/",
+            "ArcGIS Maps SDK for JavaScript")
+    ];
+
+    public override string Description =>
+        "This GeoBlazor sample, written in Blazor for .NET developers, demonstrates how to start an interactive " +
+        "update operation on an existing graphic without the user picking a tool first, by calling " +
+        "SketchWidget.TriggerUpdate with a one-graphic list and a null UpdateOptions argument. " +
+        "SketchWidget.TriggerUpdate([graphic], null) uses the widget's default update options, which select the " +
+        "transform tool. The page shows a 2D navigation basemap over the Santa Monica Mountains with one " +
+        "semi-transparent blue polygon in a GraphicsLayer and a SketchWidget pinned in the upper-right corner. " +
+        "The Trigger update button calls TriggerUpdate([graphic], null), after which the widget opens the transform " +
+        "tool on the polygon and reports update event states through the OnUpdate handler in the status line. " +
+        "Complete and Cancel buttons call SketchWidget.Complete and SketchWidget.Cancel to end the operation. " +
+        "The sample is intended to demonstrate the typed TriggerUpdate overload and its default update " +
+        "behavior in one small page.";
+
+    private async Task OnViewRendered()
+    {
+        if (!_firstRender || _layer is null)
+        {
+            return;
+        }
+
+        _firstRender = false;
+        _graphic = new Graphic(new Polygon([
+            new MapPath(new MapPoint(-118.8250, 34.0200), new MapPoint(-118.8050, 34.0220),
+                new MapPoint(-118.8000, 34.0170), new MapPoint(-118.8150, 34.0150),
+                new MapPoint(-118.8250, 34.0200))
+        ]), _fillSymbol);
+        await _layer.Add(_graphic);
+        _ready = true;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task StartUpdate()
+    {
+        if (_sketchWidget is null || _graphic is null)
+        {
+            return;
+        }
+
+        _updating = true;
+        _statusMessage = null;
+
+        // Passing null uses the widget's default UpdateOptions, which select the transform tool.
+        await _sketchWidget.TriggerUpdate([_graphic], null);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task CompleteUpdate()
+    {
+        if (_sketchWidget is null)
+        {
+            return;
+        }
+
+        await _sketchWidget.Complete();
+    }
+
+    private async Task CancelUpdate()
+    {
+        if (_sketchWidget is null)
+        {
+            return;
+        }
+
+        await _sketchWidget.Cancel();
+    }
+
+    private async Task HandleUpdate(UpdateEvent updateEvent)
+    {
+        switch (updateEvent.State)
+        {
+            case SketchUpdateEventState.Start:
+                _updating = true;
+                _statusMessage = $"Update started with the {ToolName(updateEvent.Tool)} tool.";
+                break;
+            case SketchUpdateEventState.Complete:
+                _updating = false;
+                _statusMessage = updateEvent.Aborted
+                    ? "Update cancelled."
+                    : $"Update complete for {updateEvent.Graphics.Count} graphic(s).";
+                break;
+            default:
+                _statusMessage = $"Update active with the {ToolName(updateEvent.Tool)} tool.";
+                break;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string ToolName(UpdateTool tool)
+    {
+        return tool.ToString().ToLowerInvariant();
+    }
+
+    private readonly SimpleFillSymbol _fillSymbol = new(new Outline(new MapColor("white"), 1),
+        new MapColor(20, 130, 200, 0.6));
+
+    private MapView? _mapView;
+    private GraphicsLayer? _layer;
+    private SketchWidget? _sketchWidget;
+    private Graphic? _graphic;
+    private bool _firstRender = true;
+    private bool _ready;
+    private bool _updating;
+    private string? _statusMessage;
+}
