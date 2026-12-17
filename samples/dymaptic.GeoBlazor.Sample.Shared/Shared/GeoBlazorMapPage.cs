@@ -10,7 +10,8 @@ namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 /// </summary>
 /// <remarks>
 ///     A derived page that overrides <see cref="ComponentBase.OnAfterRenderAsync" /> must call the base implementation,
-///     otherwise the handshake never completes.
+///     so the handshake started in <see cref="OnParametersSet" /> is awaited and its failures surface. The handshake
+///     itself still runs without that call; what a skipped base call loses is the wait and the error it reports.
 /// </remarks>
 public abstract class GeoBlazorMapPage : ComponentBase, IDisposable
 {
