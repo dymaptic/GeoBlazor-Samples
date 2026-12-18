@@ -146,6 +146,21 @@ public class SampleRoutesTests
         Assert.AreEqual("/samples/keys", Mapped("/keys"));
     }
 
+    [TestMethod]
+    public void NoSampleLinkResolvesToTheHostRoot()
+    {
+        // An empty href resolves against <base href="/">, which is the samples' own home only on a host that serves
+        // nothing else. On geoblazor.com the root is the site's home page, so such a link leaves the samples.
+        string source = Path.Combine(RepositoryRoot(), "samples", "dymaptic.GeoBlazor.Sample.Shared");
+
+        string[] offenders = Directory.EnumerateFiles(source, "*.razor", SearchOption.AllDirectories)
+            .Where(file => File.ReadAllText(file).Contains("href=\"\"", StringComparison.Ordinal))
+            .Select(file => Path.GetRelativePath(source, file))
+            .ToArray();
+
+        Assert.IsEmpty(offenders, $"Links with an empty href: {string.Join(", ", offenders)}");
+    }
+
     private static string Mapped(string path)
     {
         return LegacySampleRoutes.Map(path)?.Value ?? string.Empty;
@@ -173,5 +188,18 @@ public class SampleRoutesTests
     {
         return template.Equals(href, StringComparison.Ordinal)
             || template.StartsWith($"{href}/{{", StringComparison.Ordinal);
+    }
+
+    private static string RepositoryRoot()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "samples.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName
+            ?? throw new DirectoryNotFoundException("No samples.slnx above the test output folder.");
     }
 }
