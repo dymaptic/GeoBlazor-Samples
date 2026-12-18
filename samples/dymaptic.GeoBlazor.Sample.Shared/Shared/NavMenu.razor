@@ -35,6 +35,11 @@
             </div>
         </div>
     }
+    else
+    {
+        @* The host's own top menu sits over this space, so the samples' layout is the same under either header. *@
+        <div class="host-header-space" aria-hidden="true"></div>
+    }
     <button id="lower-nav-toggle" type="button" class="btn btn-lower-nav-toggle"
             onclick="document.getElementById('lower-nav-container').classList.toggle('lower-collapse')">
         <span>Samples</span>
