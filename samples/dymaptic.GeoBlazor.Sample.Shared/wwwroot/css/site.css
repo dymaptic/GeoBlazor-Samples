@@ -1237,21 +1237,21 @@ a:not([href]):not([class]), a:not([href]):not([class]):hover {
     padding: 0.5rem 1.5rem 0.5rem 2.5rem;
 }
 
+/* On a narrow screen the search box takes its own row below the list toggle, so it never covers the toggle. */
 .search-input-wrap {
-    position: absolute;
+    position: relative;
     width: 18rem;
+    max-width: calc(100% - 2rem);
     height: 3rem;
-    top: 6.5rem;
-    left: calc(50% - 9rem);
+    margin: 0.5rem auto;
 }
 
 @media (min-width: 1075px) {
 
     .search-input-wrap {
         position: relative;
-        margin-left: 1rem;
-        top: unset;
-        left: unset;
+        max-width: unset;
+        margin: 0 0 0 1rem;
     }
     
     body {

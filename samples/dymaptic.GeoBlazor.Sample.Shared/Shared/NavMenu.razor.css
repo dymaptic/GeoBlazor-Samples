@@ -277,7 +277,7 @@ background: var(--background-grey-3);
         left: 0;
         width: 100%;
         height: auto;
-        max-height: calc(100vh - 10rem);
+        max-height: calc(100vh - 14rem);
         max-width: unset;
     }
 

@@ -11,11 +11,12 @@ main {
     flex: 1;
     overflow: hidden;
     width: 100vw;
-    top: 10rem;
+    /* Below the 6rem header, the 4rem list toggle, and the 4rem search row on a narrow screen. */
+    top: 14rem;
     left: 0;
     right: 0;
     bottom: 0;
-    height: calc(100vh - 10rem);
+    height: calc(100vh - 14rem);
     display: flex;
     flex-direction: column;
     align-items: start;
@@ -57,7 +58,9 @@ article.content {
     width: calc(100vw - 3rem);
     flex-grow: 1;
     margin: 0 auto;
-    padding-bottom: 16rem;
+    /* On a narrow screen <main> fills the page's height and is then moved down 14rem by its top offset, so its last
+       14rem are below the window. This padding keeps the end of a sample scrollable into view. */
+    padding-bottom: 20rem;
     /* On narrow screens <main> handles scrolling; setting a fixed
        height + overflow here too produced nested scrollbars. The wider
        media queries below switch <main> to overflow:hidden and re-enable
