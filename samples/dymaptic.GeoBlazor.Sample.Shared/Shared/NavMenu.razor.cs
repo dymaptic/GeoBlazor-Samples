@@ -108,10 +108,18 @@ public partial class NavMenu : IDisposable
             _interactive = true;
             StateHasChanged();
         }
+        else if (_reopenGroupsAfterRender)
+        {
+            _reopenGroupsAfterRender = false;
+            await JsRuntime.InvokeVoidIfConnectedAsync("reopenSampleNavGroups");
+        }
     }
 
     protected async Task OnSearchFilter(string searchText)
     {
+        // A search opens every group, and clearing it re-renders each group closed unless it holds the current page,
+        // so the groups the visitor had opened are reopened once the cleared list has rendered.
+        _reopenGroupsAfterRender = string.IsNullOrWhiteSpace(searchText) && !string.IsNullOrWhiteSpace(_searchText);
         _searchText = searchText;
 
         // On a narrow screen the list is collapsed under its toggle, and the results need to show.
@@ -134,6 +142,7 @@ public partial class NavMenu : IDisposable
     protected ElementReference? Navbar { get; set; }
     private readonly HashSet<string> _groupsOpenedByNavigation = [];
     private bool _interactive;
+    private bool _reopenGroupsAfterRender;
     private string _searchText = string.Empty;
 
     public virtual PageLink[] Pages => AllPages;

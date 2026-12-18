@@ -196,11 +196,15 @@ document.addEventListener('scroll', (event) => {
 
 // Called once the nav is interactive: reopens the visitor's groups, then puts the list back where the visitor left it,
 // or, if they have not scrolled it, brings the current page's link into view.
-window.restoreSampleNav = (currentSlug) => {
+window.reopenSampleNavGroups = () => {
     const open = new Set(JSON.parse(sessionStorage.getItem(sampleNavGroupsKey) ?? '[]'));
     for (const details of document.querySelectorAll('details.nav-group-details')) {
         if (open.has(details.dataset.group)) details.open = true;
     }
+};
+
+window.restoreSampleNav = (currentSlug) => {
+    reopenSampleNavGroups();
 
     const list = document.getElementById('lower-nav-container');
     if (sampleNavScrollTop !== null && list) {
