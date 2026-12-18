@@ -190,7 +190,7 @@ public class SampleRoutesTests
             || template.StartsWith($"{href}/{{", StringComparison.Ordinal);
     }
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
 

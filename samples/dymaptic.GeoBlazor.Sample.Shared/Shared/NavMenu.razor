@@ -1,30 +1,30 @@
 ﻿<nav>
     <div class="navbar__container">
         <div class="navbar__logo-container">
-            <a href="https://geoblazor.com" data-enhance-nav="false">
+            <SiteLink Path="/">
                 <div class="navbar__logo" aria-label="GeoBlazor Logo"></div>
-            </a>
+            </SiteLink>
         </div>
         <div class="navbar__menu-container" @onclick="ToggleGlobalNavMenu">
             <i class="icon hamburger-icon"></i>
         </div>
         <div class="navbar__menu-item-container @GlobalNavMenuCssClass">
-            <a id="features__link" class="navbar__menu-item" href="https://docs.geoblazor.com/pages/features" target="_blank">
+            <SiteLink id="features__link" class="navbar__menu-item" Path="/docs/features" target="_blank">
                 <span class="navbar__menu-item__text">Features</span>
-            </a>
-            <a class="navbar__menu-item" href="https://docs.geoblazor.com">
+            </SiteLink>
+            <SiteLink class="navbar__menu-item" Path="/docs">
                 <span class="navbar__menu-item__text desktop">Documentation</span>
                 <span class="navbar__menu-item__text mobile">Docs</span>
-            </a>
+            </SiteLink>
             <a class="navbar__menu-item" href="@SampleRoutes.Prefix" @onclick="ToggleGlobalNavMenu">
                 <span class="navbar__menu-item__text">Samples</span>
             </a>
-            <a class="navbar__menu-item" href="https://geoblazor.com/keys" data-enhance-nav="false">
+            <SiteLink class="navbar__menu-item" Path="/keys">
                 <span class="navbar__menu-item__text">Register</span>
-            </a>
-            <a class="navbar__menu-item" href="https://geoblazor.com/blog" data-enhance-nav="false">
+            </SiteLink>
+            <SiteLink class="navbar__menu-item" Path="/blog">
                 <span class="navbar__menu-item__text">Blog</span>
-            </a>
+            </SiteLink>
         </div>
     </div>
     <button id="lower-nav-toggle" type="button" class="btn btn-lower-nav-toggle" @onclick="ToggleNavMenu">
