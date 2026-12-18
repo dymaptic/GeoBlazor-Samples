@@ -22,6 +22,15 @@ public partial class NavMenu
         [Categories.MapsAndScenes, Categories.Layers, Categories.Visualization,
          Categories.Widgets, Categories.Queries, Categories.Interaction, Categories.Location];
 
+    /// <summary>
+    ///     The categorized pages of <see cref="AllPages" />, grouped in the menu's category order. Pages with no
+    ///     category, such as the samples home, are pinned above the groups in the menu and are not included.
+    /// </summary>
+    public static IReadOnlyList<(string Category, PageLink[] Pages)> PagesByCategory => GroupOrder
+        .Select(category => (Category: category, Pages: AllPages.Where(page => page.Category == category).ToArray()))
+        .Where(group => group.Pages.Length > 0)
+        .ToArray();
+
     [Inject]
     public required IJSRuntime JsRuntime { get; set; }
     [Inject]
@@ -134,7 +143,13 @@ public partial class NavMenu
     protected ElementReference? Navbar { get; set; }
     private string _searchText = string.Empty;
 
-    public virtual PageLink[] Pages =>
+    public virtual PageLink[] Pages => AllPages;
+
+    /// <summary>
+    ///     Every page in the samples' navigation, in menu order. The menu and the samples home page both read this
+    ///     list, so the home page's overview cannot drift from the menu.
+    /// </summary>
+    public static PageLink[] AllPages { get; } =
     [
         new(SampleRoutes.Href(""), "Home", "oi-home"),
         new(SampleRoutes.Href("navigation"), "Navigation", "oi-compass", Category: Categories.MapsAndScenes),
