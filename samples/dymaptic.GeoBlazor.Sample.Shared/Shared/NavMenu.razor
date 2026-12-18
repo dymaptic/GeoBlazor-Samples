@@ -1,7 +1,7 @@
 ﻿@* The nav works before the page is interactive: every sample is a real link, the categories are native
    <details> elements, and the mobile toggles are plain script attributes. Interactivity adds the search filter and
    restores groups a visitor opened before it started, because the interactive render replaces the prerendered nav. *@
-<nav aria-label="Samples" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+<nav aria-label="Samples" data-interactive="@(_interactive ? "true" : "false")">
     @if (!HostOptions.HostRendersSiteHeader)
     {
         <div class="navbar__container">

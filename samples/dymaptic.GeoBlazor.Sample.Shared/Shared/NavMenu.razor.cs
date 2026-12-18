@@ -102,6 +102,11 @@ public partial class NavMenu : IDisposable
             // The interactive render replaced the prerendered nav, so put back the groups the visitor opened and the
             // list's scroll position from before it, or bring the current page's link into view.
             await JsRuntime.InvokeVoidIfConnectedAsync("restoreSampleNav", CurrentSlug);
+
+            // The router turns on its link interception in its own first after-render, which runs before this one, so
+            // by the time the call above returns the router handles link clicks, and the nav can say it is interactive.
+            _interactive = true;
+            StateHasChanged();
         }
     }
 
@@ -128,6 +133,7 @@ public partial class NavMenu : IDisposable
 
     protected ElementReference? Navbar { get; set; }
     private readonly HashSet<string> _groupsOpenedByNavigation = [];
+    private bool _interactive;
     private string _searchText = string.Empty;
 
     public virtual PageLink[] Pages => AllPages;
