@@ -10,7 +10,7 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddGeoBlazor(builder.Configuration);
-builder.Services.AddGeoBlazorSamples();
+builder.Services.AddGeoBlazorSamples(SampleSiteLinks.GeoBlazorOrigin);
 builder.Configuration.AddInMemoryCollection();
 builder.Services.AddScoped<HttpClient>();
 builder.Services.AddSingleton<IConfiguration>(_ => builder.Configuration);

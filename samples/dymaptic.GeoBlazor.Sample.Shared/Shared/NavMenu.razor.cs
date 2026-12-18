@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 
 
 namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 
-public partial class NavMenu
+public partial class NavMenu : IDisposable
 {
     // Category name constants
     public static class Categories
@@ -22,13 +23,22 @@ public partial class NavMenu
         [Categories.MapsAndScenes, Categories.Layers, Categories.Visualization,
          Categories.Widgets, Categories.Queries, Categories.Interaction, Categories.Location];
 
+    /// <summary>
+    ///     The categorized pages of <see cref="AllPages" />, grouped in the menu's category order. Pages with no
+    ///     category, such as the samples home, are pinned above the groups in the menu and are not included.
+    /// </summary>
+    public static IReadOnlyList<(string Category, PageLink[] Pages)> PagesByCategory => GroupOrder
+        .Select(category => (Category: category, Pages: AllPages.Where(page => page.Category == category).ToArray()))
+        .Where(group => group.Pages.Length > 0)
+        .ToArray();
+
     [Inject]
     public required IJSRuntime JsRuntime { get; set; }
     [Inject]
     public required NavigationManager NavigationManager { get; set; }
 
-    private string? NavMenuCssClass => CollapseNavMenu ? "lower-collapse" : null;
-    private string? GlobalNavMenuCssClass => CollapseGlobalNavMenu ? "upper-collapse" : null;
+    [Inject]
+    public required SampleHostOptions HostOptions { get; set; }
 
     private IEnumerable<PageLink> FilteredPages => string.IsNullOrWhiteSpace(_searchText)
         ? Pages
@@ -41,23 +51,47 @@ public partial class NavMenu
             .Select(g => (GroupName: g, Pages: FilteredPages.Where(p => p.Category == g)))
             .Where(g => g.Pages.Any());
 
-    protected HashSet<string> ExpandedGroups { get; set; } = new();
-
-    protected void ToggleGroup(string groupName)
+    /// <summary>
+    ///     A group is open while a search filters the list, and once it has held the page being shown. Otherwise the
+    ///     visitor opens and closes groups natively, with or without interactivity.
+    /// </summary>
+    protected bool IsGroupOpen(string groupName)
     {
-        if (!ExpandedGroups.Add(groupName))
+        return !string.IsNullOrWhiteSpace(_searchText) || _groupsOpenedByNavigation.Contains(groupName);
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        OpenCurrentGroup();
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    /// <summary>
+    ///     The menu has no parameters, so it re-renders on its own when the page changes, to open the new page's group.
+    ///     Groups opened this way stay open, because closing one the visitor is reading would move the list under them.
+    /// </summary>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        if (OpenCurrentGroup())
         {
-            ExpandedGroups.Remove(groupName);
+            InvokeAsync(StateHasChanged);
         }
     }
 
-    protected bool IsGroupExpanded(string groupName)
+    /// <summary>
+    ///     Opens the category of the page being shown, read from the URL so the prerendered nav opens the right group.
+    /// </summary>
+    /// <returns>Whether a group was opened.</returns>
+    private bool OpenCurrentGroup()
     {
-        if (!string.IsNullOrWhiteSpace(_searchText))
-            return true;
+        string currentHref = SampleRoutes.Href(CurrentSlug);
+        string? group = Pages.FirstOrDefault(p => p.Href == currentHref)?.Category;
 
-        return ExpandedGroups.Contains(groupName);
+        return group is not null && _groupsOpenedByNavigation.Add(group);
     }
+
+    private string CurrentSlug => SampleRoutes.Slug(NavigationManager).Replace("source-code/", "");
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -65,76 +99,59 @@ public partial class NavMenu
 
         if (firstRender)
         {
-            string currentPage = SampleRoutes
-                .Slug(NavigationManager)
-                .Replace("source-code/", "");
+            // The interactive render replaced the prerendered nav, so put back the groups the visitor opened and the
+            // list's scroll position from before it, or bring the current page's link into view.
+            await JsRuntime.InvokeVoidIfConnectedAsync("restoreSampleNav", CurrentSlug);
 
-            if (currentPage != string.Empty)
-            {
-                string currentHref = SampleRoutes.Href(currentPage);
-                string? group = Pages.FirstOrDefault(p => p.Href == currentHref)?.Category;
-
-                if (group is not null)
-                {
-                    ExpandedGroups.Add(group);
-                }
-
-                await JsRuntime.InvokeVoidIfConnectedAsync("scrollToNav", currentPage);
-            }
-
+            // The router turns on its link interception in its own first after-render, which runs before this one, so
+            // by the time the call above returns the router handles link clicks, and the nav can say it is interactive.
+            _interactive = true;
             StateHasChanged();
+        }
+        else if (_reopenGroupsAfterRender)
+        {
+            _reopenGroupsAfterRender = false;
+            await JsRuntime.InvokeVoidIfConnectedAsync("reopenSampleNavGroups");
         }
     }
 
-    protected void OnSearchFilter(string searchText)
+    protected async Task OnSearchFilter(string searchText)
     {
+        // A search opens every group, and clearing it re-renders each group closed unless it holds the current page,
+        // so the groups the visitor had opened are reopened once the cleared list has rendered.
+        _reopenGroupsAfterRender = string.IsNullOrWhiteSpace(searchText) && !string.IsNullOrWhiteSpace(_searchText);
         _searchText = searchText;
-        CollapseNavMenu = false;
+
+        // On a narrow screen the list is collapsed under its toggle, and the results need to show.
+        await JsRuntime.InvokeVoidIfConnectedAsync("showSampleNav");
     }
 
     protected void OnFullSearch(string searchText)
     {
         if (FilteredPages.Count() == 1)
         {
-            CollapseNavMenu = true;
             NavigationManager.NavigateTo(FilteredPages.First().Href);
         }
     }
 
-    protected void ToggleNavMenu()
+    public void Dispose()
     {
-        CollapseNavMenu = !CollapseNavMenu;
+        NavigationManager.LocationChanged -= OnLocationChanged;
     }
 
-    protected void ToggleGlobalNavMenu()
-    {
-        CollapseGlobalNavMenu = !CollapseGlobalNavMenu;
-    }
-
-    protected async Task NavigateTo(string href)
-    {
-        if (href == SampleRoutes.Href(SampleRoutes.Slug(NavigationManager)))
-        {
-            // If the user clicks on the current page, we don't want to navigate away.
-            return;
-        }
-
-        await JsRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", true);
-
-        await InvokeAsync(async () =>
-        {
-            NavigationManager.NavigateTo(href);
-            await JsRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", false);
-            StateHasChanged();
-        });
-    }
-
-    protected bool CollapseNavMenu { get; set; } = true;
-    protected bool CollapseGlobalNavMenu { get; set; } = true;
     protected ElementReference? Navbar { get; set; }
+    private readonly HashSet<string> _groupsOpenedByNavigation = [];
+    private bool _interactive;
+    private bool _reopenGroupsAfterRender;
     private string _searchText = string.Empty;
 
-    public virtual PageLink[] Pages =>
+    public virtual PageLink[] Pages => AllPages;
+
+    /// <summary>
+    ///     Every page in the samples' navigation, in menu order. The menu and the samples home page both read this
+    ///     list, so the home page's overview cannot drift from the menu.
+    /// </summary>
+    public static PageLink[] AllPages { get; } =
     [
         new(SampleRoutes.Href(""), "Home", "oi-home"),
         new(SampleRoutes.Href("navigation"), "Navigation", "oi-compass", Category: Categories.MapsAndScenes),
