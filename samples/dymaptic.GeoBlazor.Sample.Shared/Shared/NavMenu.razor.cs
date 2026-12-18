@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 
 
 namespace dymaptic.GeoBlazor.Sample.Shared.Shared;
 
-public partial class NavMenu
+public partial class NavMenu : IDisposable
 {
     // Category name constants
     public static class Categories
@@ -36,8 +37,8 @@ public partial class NavMenu
     [Inject]
     public required NavigationManager NavigationManager { get; set; }
 
-    private string? NavMenuCssClass => CollapseNavMenu ? "lower-collapse" : null;
-    private string? GlobalNavMenuCssClass => CollapseGlobalNavMenu ? "upper-collapse" : null;
+    [Inject]
+    public required SampleHostOptions HostOptions { get; set; }
 
     private IEnumerable<PageLink> FilteredPages => string.IsNullOrWhiteSpace(_searchText)
         ? Pages
@@ -50,23 +51,47 @@ public partial class NavMenu
             .Select(g => (GroupName: g, Pages: FilteredPages.Where(p => p.Category == g)))
             .Where(g => g.Pages.Any());
 
-    protected HashSet<string> ExpandedGroups { get; set; } = new();
-
-    protected void ToggleGroup(string groupName)
+    /// <summary>
+    ///     A group is open while a search filters the list, and once it has held the page being shown. Otherwise the
+    ///     visitor opens and closes groups natively, with or without interactivity.
+    /// </summary>
+    protected bool IsGroupOpen(string groupName)
     {
-        if (!ExpandedGroups.Add(groupName))
+        return !string.IsNullOrWhiteSpace(_searchText) || _groupsOpenedByNavigation.Contains(groupName);
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        OpenCurrentGroup();
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    /// <summary>
+    ///     The menu has no parameters, so it re-renders on its own when the page changes, to open the new page's group.
+    ///     Groups opened this way stay open, because closing one the visitor is reading would move the list under them.
+    /// </summary>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        if (OpenCurrentGroup())
         {
-            ExpandedGroups.Remove(groupName);
+            InvokeAsync(StateHasChanged);
         }
     }
 
-    protected bool IsGroupExpanded(string groupName)
+    /// <summary>
+    ///     Opens the category of the page being shown, read from the URL so the prerendered nav opens the right group.
+    /// </summary>
+    /// <returns>Whether a group was opened.</returns>
+    private bool OpenCurrentGroup()
     {
-        if (!string.IsNullOrWhiteSpace(_searchText))
-            return true;
+        string currentHref = SampleRoutes.Href(CurrentSlug);
+        string? group = Pages.FirstOrDefault(p => p.Href == currentHref)?.Category;
 
-        return ExpandedGroups.Contains(groupName);
+        return group is not null && _groupsOpenedByNavigation.Add(group);
     }
+
+    private string CurrentSlug => SampleRoutes.Slug(NavigationManager).Replace("source-code/", "");
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -74,73 +99,35 @@ public partial class NavMenu
 
         if (firstRender)
         {
-            string currentPage = SampleRoutes
-                .Slug(NavigationManager)
-                .Replace("source-code/", "");
-
-            if (currentPage != string.Empty)
-            {
-                string currentHref = SampleRoutes.Href(currentPage);
-                string? group = Pages.FirstOrDefault(p => p.Href == currentHref)?.Category;
-
-                if (group is not null)
-                {
-                    ExpandedGroups.Add(group);
-                }
-
-                await JsRuntime.InvokeVoidIfConnectedAsync("scrollToNav", currentPage);
-            }
-
-            StateHasChanged();
+            // The interactive render replaced the prerendered nav, so put back the groups the visitor opened and the
+            // list's scroll position from before it, or bring the current page's link into view.
+            await JsRuntime.InvokeVoidIfConnectedAsync("restoreSampleNav", CurrentSlug);
         }
     }
 
-    protected void OnSearchFilter(string searchText)
+    protected async Task OnSearchFilter(string searchText)
     {
         _searchText = searchText;
-        CollapseNavMenu = false;
+
+        // On a narrow screen the list is collapsed under its toggle, and the results need to show.
+        await JsRuntime.InvokeVoidIfConnectedAsync("showSampleNav");
     }
 
     protected void OnFullSearch(string searchText)
     {
         if (FilteredPages.Count() == 1)
         {
-            CollapseNavMenu = true;
             NavigationManager.NavigateTo(FilteredPages.First().Href);
         }
     }
 
-    protected void ToggleNavMenu()
+    public void Dispose()
     {
-        CollapseNavMenu = !CollapseNavMenu;
+        NavigationManager.LocationChanged -= OnLocationChanged;
     }
 
-    protected void ToggleGlobalNavMenu()
-    {
-        CollapseGlobalNavMenu = !CollapseGlobalNavMenu;
-    }
-
-    protected async Task NavigateTo(string href)
-    {
-        if (href == SampleRoutes.Href(SampleRoutes.Slug(NavigationManager)))
-        {
-            // If the user clicks on the current page, we don't want to navigate away.
-            return;
-        }
-
-        await JsRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", true);
-
-        await InvokeAsync(async () =>
-        {
-            NavigationManager.NavigateTo(href);
-            await JsRuntime.InvokeVoidIfConnectedAsync("setWaitCursor", false);
-            StateHasChanged();
-        });
-    }
-
-    protected bool CollapseNavMenu { get; set; } = true;
-    protected bool CollapseGlobalNavMenu { get; set; } = true;
     protected ElementReference? Navbar { get; set; }
+    private readonly HashSet<string> _groupsOpenedByNavigation = [];
     private string _searchText = string.Empty;
 
     public virtual PageLink[] Pages => AllPages;

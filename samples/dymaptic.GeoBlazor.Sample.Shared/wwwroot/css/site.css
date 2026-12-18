@@ -1108,6 +1108,15 @@ a:not([href]):not([class]), a:not([href]):not([class]):hover {
     background-image: unset;
 }
 
+/* The expander is a <summary>, so drop the browser's own disclosure marker; the svg chevron replaces it. */
+.nav-list .nav-list-item summary.nav-list-expander {
+    list-style: none;
+}
+
+.nav-list .nav-list-item summary.nav-list-expander::-webkit-details-marker {
+    display: none;
+}
+
 .nav-group-title {
     font-family: 'Roboto', sans-serif;
     font-size: 1rem;
@@ -1123,7 +1132,7 @@ a:not([href]):not([class]), a:not([href]):not([class]):hover {
     flex-shrink: 0;
 }
 
-.nav-list .nav-list-item.active .nav-list-expander svg {
+.nav-list .nav-list-item details[open] > .nav-list-expander svg {
     transform: rotate(90deg);
     fill: var(--geoblazor-accent);
 }

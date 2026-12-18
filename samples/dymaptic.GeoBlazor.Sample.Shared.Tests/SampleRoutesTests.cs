@@ -34,10 +34,9 @@ public class SampleRoutesTests
     [TestMethod]
     public void EveryNavMenuLinkPointsAtAPageThatExists()
     {
-        NavMenu menu = new() { JsRuntime = null!, NavigationManager = null! };
         string[] templates = AllRouteTemplates();
 
-        string[] dangling = menu.Pages
+        string[] dangling = NavMenu.AllPages
             .Select(page => page.Href)
             .Where(href => !templates.Any(template => TemplateServes(template, href)))
             .ToArray();
