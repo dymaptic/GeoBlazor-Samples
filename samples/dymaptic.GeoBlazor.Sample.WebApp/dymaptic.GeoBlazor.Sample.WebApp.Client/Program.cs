@@ -8,6 +8,6 @@ builder.Configuration.AddInMemoryCollection();
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddGeoBlazor(builder.Configuration);
 builder.Services.AddSingleton<IConfiguration>(_ => builder.Configuration);
-builder.Services.AddGeoBlazorSamples();
+builder.Services.AddGeoBlazorSamples(SampleSiteLinks.GeoBlazorOrigin);
 
 await builder.Build().RunAsync();

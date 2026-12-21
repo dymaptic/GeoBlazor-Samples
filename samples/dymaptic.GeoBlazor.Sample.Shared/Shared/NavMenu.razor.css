@@ -9,6 +9,12 @@
     border-radius: 2rem;
 }
 
+/* Under a host that renders its own top menu, the space the samples' header takes, which the host's menu covers. */
+.host-header-space {
+    height: 6rem;
+    min-height: 6rem;
+}
+
 #lower-nav-container {
     position: absolute;
     top: 10rem;
@@ -271,7 +277,7 @@ background: var(--background-grey-3);
         left: 0;
         width: 100%;
         height: auto;
-        max-height: calc(100vh - 10rem);
+        max-height: calc(100vh - 14rem);
         max-width: unset;
     }
 

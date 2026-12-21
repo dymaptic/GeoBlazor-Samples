@@ -15,7 +15,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddHttpClient();
 
 builder.Services.AddGeoBlazor(builder.Configuration);
-builder.Services.AddGeoBlazorSamples();
+builder.Services.AddGeoBlazorSamples(SampleSiteLinks.GeoBlazorOrigin);
 builder.Services.AddSampleProxy();
 builder.Configuration.AddInMemoryCollection();
 builder.Services.AddMemoryCache();

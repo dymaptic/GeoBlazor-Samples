@@ -167,3 +167,53 @@ window.startMultiFeatureEdit = async (layerTitle, names) => {
     const objectIds = await layer.queryObjectIds({where: `Name IN (${quoted})`});
     await editor.startUpdateFeaturesWorkflow({layer, objectIds});
 };
+
+// The samples nav's category groups are native <details> elements, so they open before the page is interactive. The
+// interactive render then replaces the prerendered nav, which would close a group the visitor had opened, so the groups
+// the visitor opens are remembered for the tab and restored once the nav is interactive. Only a visitor's click on a
+// group's summary counts: the menu also opens groups itself, for the current page and while a search filters the list.
+const sampleNavGroupsKey = 'geoblazor-samples-open-groups';
+
+document.addEventListener('click', (event) => {
+    const summary = event.target instanceof Element ? event.target.closest('details.nav-group-details > summary') : null;
+    if (!summary) return;
+    const details = summary.parentElement;
+    // The click's default action toggles the group after this listener runs.
+    const opening = !details.open;
+    const open = new Set(JSON.parse(sessionStorage.getItem(sampleNavGroupsKey) ?? '[]'));
+    if (opening) open.add(details.dataset.group); else open.delete(details.dataset.group);
+    sessionStorage.setItem(sampleNavGroupsKey, JSON.stringify([...open]));
+}, true);
+
+// The list's scroll position goes with the replaced nav too, so a visitor's scroll before interactivity is kept here.
+let sampleNavScrollTop = null;
+
+document.addEventListener('scroll', (event) => {
+    if (event.target instanceof Element && event.target.id === 'lower-nav-container') {
+        sampleNavScrollTop = event.target.scrollTop;
+    }
+}, true);
+
+// Called once the nav is interactive: reopens the visitor's groups, then puts the list back where the visitor left it,
+// or, if they have not scrolled it, brings the current page's link into view.
+window.reopenSampleNavGroups = () => {
+    const open = new Set(JSON.parse(sessionStorage.getItem(sampleNavGroupsKey) ?? '[]'));
+    for (const details of document.querySelectorAll('details.nav-group-details')) {
+        if (open.has(details.dataset.group)) details.open = true;
+    }
+};
+
+window.restoreSampleNav = (currentSlug) => {
+    reopenSampleNavGroups();
+
+    const list = document.getElementById('lower-nav-container');
+    if (sampleNavScrollTop !== null && list) {
+        list.scrollTop = sampleNavScrollTop;
+    } else if (currentSlug) {
+        scrollToNav(currentSlug);
+    }
+};
+
+window.showSampleNav = () => {
+    document.getElementById('lower-nav-container')?.classList.remove('lower-collapse');
+};

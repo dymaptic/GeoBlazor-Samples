@@ -31,7 +31,7 @@
                 {
                     NavMenu.PageLink pageLink = page.PageLinks[i];
                     string btnType = _btnTypes[i % _btnTypes.Length];
-                    <a class="btn @btnType" target="_blank" rel="noopener" href="@pageLink.Href">@pageLink.Title</a>
+                    <a class="btn @btnType" target="_blank" rel="noopener" href="@SiteLinks.Href(pageLink.Href)">@pageLink.Title</a>
                 }
             }
         </div>
@@ -64,7 +64,10 @@
     
     [Inject]
     public required LayoutService LayoutService { get; set; }
-    
+
+    [Inject]
+    public required SampleSiteLinks SiteLinks { get; set; }
+
     [CascadingParameter(Name="PageRouteData")]
     public required RouteData RouteData { get; set; }
 
