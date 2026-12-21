@@ -1,9 +1,10 @@
 @inherits LayoutComponentBase
 @implements IDisposable
+@using Microsoft.AspNetCore.Components.Sections
 
 <PageTitle>GeoBlazor Samples</PageTitle>
 
-<HeadContent>
+<SectionContent SectionName="@SampleHeadSections.Metadata">
     <meta name="description" content="@MetaDescription" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="@MetaTitle" />
@@ -15,7 +16,7 @@
     <meta name="twitter:title" content="@MetaTitle" />
     <meta name="twitter:description" content="@MetaDescription" />
     <meta name="twitter:image" content="https://geoblazor.com/images/logos/GeoBlazor-Icon_250px.png" />
-</HeadContent>
+</SectionContent>
 
 <script type="application/ld+json">@((MarkupString)SchemaGraphJson)</script>
 

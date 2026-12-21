@@ -1,3 +1,5 @@
+// Keep this file in sync with the site's js/functions.js (GeoBlazor.com/wwwroot/js/functions.js): both copies carry
+// the helpers that the site and the samples share, and the two must not drift apart.
 window.scrollToNav = (page) => {
     let navItems = document.getElementsByTagName('a');
     let navItem = Array.from(navItems).find(i => i.href.endsWith(page));
@@ -5,8 +7,9 @@ window.scrollToNav = (page) => {
         // only do this when not in FireFox
         navItem?.scrollIntoViewIfNeeded();
     } else {
-        if (!elementIsVisible(navItem)) {
-            navItem.scrollIntoView();
+        // navItem is undefined when the current page has no link for the slug.
+        if (navItem && !elementIsVisible(navItem)) {
+            navItem?.scrollIntoView();
         }
     }
 }
