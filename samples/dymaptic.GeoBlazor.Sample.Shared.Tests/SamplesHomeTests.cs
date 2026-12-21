@@ -60,10 +60,11 @@ public partial class SamplesHomeTests
     {
         string html = await RenderHomeAsync(siteOrigin: string.Empty, pageRoute: null);
 
-        StringAssert.Contains(html, "href=\"/docs/gettingStarted\" data-enhance-nav=\"false\"");
-        StringAssert.Contains(html, "href=\"/docs/api/index\" data-enhance-nav=\"false\"");
-        StringAssert.Contains(html, "href=\"/docs/v5ReleaseNotes\" data-enhance-nav=\"false\"");
-        StringAssert.Contains(html, "href=\"/docs/v5MigrationGuide\" data-enhance-nav=\"false\"");
+        StringAssert.Contains(html, "href=\"/docs/gettingStarted\"");
+        StringAssert.Contains(html, "href=\"/docs/api/index\"");
+        StringAssert.Contains(html, "href=\"/docs/v5ReleaseNotes\"");
+        StringAssert.Contains(html, "href=\"/docs/v5MigrationGuide\"");
+        Assert.IsFalse(html.Contains("data-enhance-nav=\"false\"", StringComparison.Ordinal));
         StringAssert.DoesNotMatch(html, GeoBlazorHref(), "A link names a geoblazor.com host.");
     }
 

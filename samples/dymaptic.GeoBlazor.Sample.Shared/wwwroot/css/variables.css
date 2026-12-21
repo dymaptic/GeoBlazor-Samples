@@ -1,5 +1,6 @@
+@scope (html.samples) {
 /*Colors from dy-licensing*/
-:root {
+:scope {
     color-scheme: dark;
     --code-green: #b3ffb3;
     --code-dark-green: #1a681a;
@@ -80,7 +81,7 @@
 }
 
 @media (prefers-color-scheme: light) {
-    :root {
+    :scope {
         color-scheme: light;
         --error: #C0392B;
         --text: #121212;
@@ -122,4 +123,5 @@
         --code-scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
         --code-shadow: rgba(0, 0, 0, 0.15);
     }
+}
 }

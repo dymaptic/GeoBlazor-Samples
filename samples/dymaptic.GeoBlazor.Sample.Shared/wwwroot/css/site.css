@@ -1,5 +1,6 @@
 @import url('open-iconic/font/css/open-iconic-bootstrap.min.css');
 @import url('variables.css');
+@scope (html.samples) {
 
 @font-face {
     font-family: "Aller";
@@ -31,7 +32,7 @@ summary a {
     surface and text tokens must name a text color: when a surface token points at --text, the panel
     and its label resolve to the same color in every theme, which is issue #58.
 */
-:root {
+:scope {
     --calcite-input-background-color: var(--background-grey-2);
     --calcite-input-actions-background-color: var(--background-grey-2);
     --calcite-list-background-color: var(--background-grey-1);
@@ -1512,4 +1513,5 @@ input:hover[type=checkbox] {
         margin-bottom: calc(50vh + 20px);
         overflow: scroll;
     }
+}
 }
