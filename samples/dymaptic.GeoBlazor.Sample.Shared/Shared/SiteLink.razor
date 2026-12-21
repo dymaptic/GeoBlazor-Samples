@@ -1,7 +1,7 @@
 @* A link from the samples to a GeoBlazor.com page. The href is relative when GeoBlazor.com hosts the samples and
-   absolute on the samples' own hosts; see SampleSiteLinks. Enhanced navigation is off because the site's pages use a
-   different layout and head than the samples, so the browser has to load them as a full page. *@
-<a href="@SiteLinks.Href(Path)" data-enhance-nav="false" @attributes="AdditionalAttributes">@ChildContent</a>
+   absolute on the samples' own hosts; see SampleSiteLinks. On GeoBlazor.com the site and the samples share one head,
+   so enhanced navigation can move between them without reloading the document. *@
+<a href="@SiteLinks.Href(Path)" @attributes="AdditionalAttributes">@ChildContent</a>
 
 @code {
     /// <summary>

@@ -1,8 +1,9 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="samples">
 
     <head>
         <meta charset="utf-8" />
+        @* The samples' layout publishes its metadata through SampleHeadSections.Metadata so it can coexist with the head section a map view's HeadTags fills. *@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <base href="/" />
         <link rel="icon" href="@Assets["_content/dymaptic.GeoBlazor.Sample.Shared/favicon.ico"]" />
@@ -20,10 +21,12 @@
 #if DEBUG
         }
         <HeadOutlet @rendermode="@_configuredRenderMode" />
+        <SectionOutlet SectionName="@SampleHeadSections.Metadata" @rendermode="@_configuredRenderMode" />
         @{
 #else
         }
         <HeadOutlet @rendermode="@InteractiveAuto" />
+        <SectionOutlet SectionName="@SampleHeadSections.Metadata" @rendermode="@InteractiveAuto" />
         @{
 #endif
         }
