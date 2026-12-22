@@ -65,10 +65,10 @@ visibility in place and does not touch the vehicle layer, selection, or the upda
 | Esri traffic | `World/Traffic` MapServer (`MapImageLayer`), needs an ArcGIS API key | 5 minutes |
 
 `RefreshInterval` is in minutes (the ArcGIS JS unit). Radar and warnings are public and work without any
-key. They do not set `ExcludeApiKey`: GeoBlazor applies that flag only to PortalItem and WebMap
-layers, and the ArcGIS SDK already attaches the API key only to Esri-hosted services, so the NOAA
-radar requests never carry it, though the NWS warnings layer (Esri-hosted) does. Radar is empty where
-the US has no weather; zoom out to see it.
+key. They deliberately do not set `ExcludeApiKey`: on a layer that flag clears the API key for the whole
+page, which breaks the imagery basemap and the traffic layer. The ArcGIS SDK attaches the key only to
+Esri-hosted services anyway, so the NOAA radar requests never carry it, though the NWS warnings layer
+(Esri-hosted) does. Radar is empty where the US has no weather; zoom out to see it.
 
 The traffic toggle and the imagery hybrid basemap appear only when an ArcGIS API key is configured.
 GeoBlazor reads a top-level `ArcGISApiKey` setting, so add it next to `GeoBlazor` in the gitignored

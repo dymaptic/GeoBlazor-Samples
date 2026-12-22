@@ -67,8 +67,12 @@ jobs:
       - name: Build the WebApp and ShipmentTracker samples
         if: steps.package.outputs.available == 'true'
         shell: bash
+        env:
+          # Sample.Shared.Tests uses Microsoft.Testing.Platform; .NET 10+ needs this opt-in for `dotnet test`.
+          DOTNET_TEST_RUNNER: Microsoft.Testing.Platform
         run: |
           dotnet build samples/dymaptic.GeoBlazor.Sample.WebApp/dymaptic.GeoBlazor.Sample.WebApp/dymaptic.GeoBlazor.Sample.WebApp.csproj
+          dotnet test samples/dymaptic.GeoBlazor.Sample.Shared.Tests
           dotnet build projects/ShipmentTracker/ShipmentTracker.csproj -p:RestoreConfigFile="$GITHUB_WORKSPACE/nuget.config"
 
   build:
