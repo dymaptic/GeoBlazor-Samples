@@ -100,9 +100,10 @@ public partial class NavMenu : IDisposable
 
         if (firstRender)
         {
-            // A click can start an enhanced navigation before this after-render runs. That navigation replaces this
-            // nav, so a nav whose location is no longer current must not restore the visitor's state or claim to be
-            // interactive. Every link is a real anchor that enhanced navigation handles without this flag.
+            // A click can start navigation before this after-render runs. On the standalone WebApp host the
+            // interactive router does its own link interception; on the combined site, enhanced navigation handles
+            // early clicks. Either way the navigation replaces this nav, so a nav whose location is no longer
+            // current must not restore the visitor's state or claim to be interactive.
             if (_renderedSlug != CurrentSlug)
             {
                 return;
