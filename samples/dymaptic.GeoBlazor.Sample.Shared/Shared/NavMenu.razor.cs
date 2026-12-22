@@ -63,6 +63,7 @@ public partial class NavMenu : IDisposable
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        _renderedSlug = CurrentSlug;
         OpenCurrentGroup();
         NavigationManager.LocationChanged += OnLocationChanged;
     }
@@ -99,12 +100,24 @@ public partial class NavMenu : IDisposable
 
         if (firstRender)
         {
+            // A click can start navigation before this after-render runs. On the standalone WebApp host the
+            // interactive router does its own link interception; on the combined site, enhanced navigation handles
+            // early clicks. Either way the navigation replaces this nav, so a nav whose location is no longer
+            // current must not restore the visitor's state or claim to be interactive.
+            if (_renderedSlug != CurrentSlug)
+            {
+                return;
+            }
+
             // The interactive render replaced the prerendered nav, so put back the groups the visitor opened and the
             // list's scroll position from before it, or bring the current page's link into view.
-            await JsRuntime.InvokeVoidIfConnectedAsync("restoreSampleNav", CurrentSlug);
+            await JsRuntime.InvokeVoidIfConnectedAsync("restoreSampleNav", _renderedSlug);
 
-            // The router turns on its link interception in its own first after-render, which runs before this one, so
-            // by the time the call above returns the router handles link clicks, and the nav can say it is interactive.
+            if (_renderedSlug != CurrentSlug)
+            {
+                return;
+            }
+
             _interactive = true;
             StateHasChanged();
         }
@@ -140,8 +153,12 @@ public partial class NavMenu : IDisposable
     }
 
     protected ElementReference? Navbar { get; set; }
+
+    internal bool IsInteractive => _interactive;
+
     private readonly HashSet<string> _groupsOpenedByNavigation = [];
     private bool _interactive;
+    private string _renderedSlug = string.Empty;
     private bool _reopenGroupsAfterRender;
     private string _searchText = string.Empty;
 

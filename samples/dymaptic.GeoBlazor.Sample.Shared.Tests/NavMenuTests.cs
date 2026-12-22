@@ -68,6 +68,33 @@ public partial class NavMenuTests
     }
 
     [TestMethod]
+    public async Task TheNavStaysUnmarkedWhenNavigationStartsBeforeItsFirstAfterRender()
+    {
+        TestNavigationManager navigation = new("https://localhost/samples/navigation");
+        TestNavMenu nav = NewNav(navigation, new RecordingJSRuntime());
+
+        nav.InitializeForTest();
+        navigation.NavigateTo("/samples/basemaps");
+        await nav.AfterRenderForTestAsync(firstRender: true);
+
+        Assert.IsFalse(nav.IsInteractive);
+    }
+
+    [TestMethod]
+    public async Task TheNavStaysUnmarkedWhenNavigationStartsDuringItsRestore()
+    {
+        TestNavigationManager navigation = new("https://localhost/samples/navigation");
+        RecordingJSRuntime jsRuntime = new(() => navigation.NavigateTo("/samples/basemaps"));
+        TestNavMenu nav = NewNav(navigation, jsRuntime);
+
+        nav.InitializeForTest();
+        await nav.AfterRenderForTestAsync(firstRender: true);
+
+        Assert.AreEqual("restoreSampleNav", jsRuntime.CalledIdentifier);
+        Assert.IsFalse(nav.IsInteractive);
+    }
+
+    [TestMethod]
     public async Task TheNavRendersItsOwnHeaderOnAStandaloneHost()
     {
         string html = await RenderNavAsync("https://localhost/samples", hostRendersSiteHeader: false);
@@ -101,6 +128,16 @@ public partial class NavMenuTests
             (await renderer.RenderComponentAsync<NavMenu>()).ToHtmlString());
     }
 
+    private static TestNavMenu NewNav(NavigationManager navigation, IJSRuntime jsRuntime)
+    {
+        return new TestNavMenu
+        {
+            NavigationManager = navigation,
+            JsRuntime = jsRuntime,
+            HostOptions = new SampleHostOptions()
+        };
+    }
+
     private static string Decode(string text)
     {
         return System.Net.WebUtility.HtmlDecode(text).Trim();
@@ -118,15 +155,65 @@ public partial class NavMenuTests
 
     private sealed class TestNavigationManager : NavigationManager
     {
-        public TestNavigationManager(string uri)
+        public TestNavigationManager(string uri = "https://localhost/samples")
         {
             Initialize("https://localhost/", uri);
         }
 
         protected override void NavigateToCore(string uri, NavigationOptions options)
         {
+            Uri = ToAbsoluteUri(uri).ToString();
+            NotifyLocationChanged(false);
         }
     }
+
+    private sealed class TestNavMenu : NavMenu
+    {
+        public void InitializeForTest()
+        {
+            OnInitialized();
+        }
+
+        public Task AfterRenderForTestAsync(bool firstRender)
+        {
+            return OnAfterRenderAsync(firstRender);
+        }
+    }
+
+#pragma warning disable BL0016
+    private sealed class RecordingJSRuntime(Action? onRestore = null) : IJSRuntime
+    {
+        public string? CalledIdentifier { get; private set; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            HandleJsCall(identifier);
+
+            return ValueTask.FromResult(default(TValue)!);
+        }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken,
+            object?[]? args)
+        {
+            HandleJsCall(identifier);
+
+            return ValueTask.FromResult(default(TValue)!);
+        }
+
+        private void HandleJsCall(string identifier)
+        {
+            if (identifier == "restoreSampleNav")
+            {
+                CalledIdentifier = identifier;
+                onRestore?.Invoke();
+
+                return;
+            }
+
+            throw new InvalidOperationException($"The nav called unexpected JS interop '{identifier}'.");
+        }
+    }
+#pragma warning restore BL0016
 
     /// <summary>
     ///     Prerendering never calls into JavaScript, so any call is a test failure.
