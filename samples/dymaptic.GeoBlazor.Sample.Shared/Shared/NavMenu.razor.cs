@@ -216,6 +216,8 @@ public partial class NavMenu : IDisposable
         new(SampleRoutes.Href("geojson-styles"), "GeoJSON Styles", "oi-brush", Category: Categories.Visualization),
         new(SampleRoutes.Href("web-style-symbols"), "Web Style Symbols", "oi-brush",
             Category: Categories.Visualization),
+        new(SampleRoutes.Href("web-style-symbols-3d"), "Web Style Symbols (3D)", "oi-brush",
+            Category: Categories.Visualization),
         new(SampleRoutes.Href("cim-symbols"), "CIM Symbols", "oi-brush", Category: Categories.Visualization),
 
         new(SampleRoutes.Href("widgets"), "Widgets", "oi-location", Category: Categories.Widgets),

@@ -378,3 +378,6 @@ local.props
 
 # Project-reference build output (UseProjectReferences=true sets ArtifactsPath here)
 /.artifacts/
+
+# Agent memory stays on each developer's machine; it is not part of the samples.
+/.agent-memory/

@@ -23,13 +23,15 @@ Real-world example applications built with GeoBlazor. Several accompany blog pos
 - **CustomPopupsJS** - Custom popups with JavaScript integration
 - **DesMoineBusRoutes** - Bus route mapping
 - **FieldAssetInspector** - MAUI field inspection app
+- **FleetDashboard** - Real-time fleet telemetry dashboard (Blazor Web App + SignalR)
 - **IowaBridges** - Bridge condition map
 - **MuseumsOfChicago** - Museum location finder
-- **NationFinder** / **NationFinder2** - Country search applications
+- **NationFinder / NationFinder2** - Country search applications
 - **PointsOnAMapBlog** - Points of interest mapping
 - **ShipmentTracker** - Shipment tracking with the StateManagement Git submodule
 - **SimpleSearch** - Search widget walkthrough
 - **SolarTracker** - Day/night terminator
+- **SpatialDispatch** - Field-service dispatch board over SQL Server spatial data (Blazor Web App)
 
 ## Getting Started
 

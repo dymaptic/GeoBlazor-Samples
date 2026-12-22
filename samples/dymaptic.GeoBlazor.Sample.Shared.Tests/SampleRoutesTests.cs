@@ -89,9 +89,14 @@ public class SampleRoutesTests
     {
         Assert.AreEqual("/samples/widgets", Mapped("/pro-widgets"));
         Assert.AreEqual("/samples/bookmarks", Mapped("/pro-bookmarks"));
-        Assert.AreEqual("/samples/web-style-symbols", Mapped("/web-style-symbols-3d"));
         Assert.AreEqual("/samples/edit-feature-data", Mapped("/editor"));
         Assert.AreEqual("/samples", Mapped("/token-refresh"));
+    }
+
+    [TestMethod]
+    public void TheRestoredWebStyleSymbols3dSampleKeepsItsOwnPath()
+    {
+        Assert.AreEqual("/samples/web-style-symbols-3d", Mapped("/web-style-symbols-3d"));
     }
 
     [TestMethod]
