@@ -1,9 +1,10 @@
 using Bunit;
 using Bunit.TestDoubles;
-using dymaptic.GeoBlazor.Core;
-using dymaptic.GeoBlazor.Core.Components.Views;
+using dymaptic.GeoBlazor;
+using dymaptic.GeoBlazor.Components.Views;
 using FleetDashboard.Client.Components;
 using FleetDashboard.Client.Pages;
+using Home = FleetDashboard.Client.Pages.Home;
 using FleetDashboard.Client.Rendering;
 using FleetDashboard.Client.Streaming;
 using Microsoft.Extensions.Configuration;

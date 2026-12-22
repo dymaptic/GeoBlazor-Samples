@@ -1,6 +1,6 @@
 # Fleet Dashboard
 
-A real-time dispatcher dashboard built with [GeoBlazor](https://www.geoblazor.com) Core 4.6.2.
+A real-time dispatcher dashboard built with [GeoBlazor](https://www.geoblazor.com) 5.
 A Blazor WebAssembly client draws a simulated delivery fleet on an ArcGIS map while an ASP.NET Core
 SignalR server streams position reports. The sample shows how to render a fast telemetry stream
 without drowning the browser in redraws: retain the latest report per vehicle, hand the map one
@@ -19,7 +19,7 @@ All vehicle data is simulated. There is no live vehicle feed and no external tel
 
 ## Requirements
 
-- .NET 10 SDK
+- .NET 11 SDK
 - A free GeoBlazor registration key from [licensing.dymaptic.com](https://licensing.dymaptic.com)
 
 GeoBlazor's `MapView` calls a license check during initialization and throws without a key, so the
@@ -65,10 +65,10 @@ visibility in place and does not touch the vehicle layer, selection, or the upda
 | Esri traffic | `World/Traffic` MapServer (`MapImageLayer`), needs an ArcGIS API key | 5 minutes |
 
 `RefreshInterval` is in minutes (the ArcGIS JS unit). Radar and warnings are public and work without any
-key. They deliberately do not set `ExcludeApiKey`: in GeoBlazor Core 4.6.2 that flag clears the key for
-the whole page, which breaks the imagery basemap and the traffic layer. The ArcGIS SDK only attaches the
-key to Esri-hosted services, so the NOAA radar requests never carry it, though the NWS warnings layer
-(Esri-hosted) does carry it. Radar is empty where the US has no weather; zoom out to see it.
+key. They do not set `ExcludeApiKey`: GeoBlazor applies that flag only to PortalItem and WebMap
+layers, and the ArcGIS SDK already attaches the API key only to Esri-hosted services, so the NOAA
+radar requests never carry it, though the NWS warnings layer (Esri-hosted) does. Radar is empty where
+the US has no weather; zoom out to see it.
 
 The traffic toggle and the imagery hybrid basemap appear only when an ArcGIS API key is configured.
 GeoBlazor reads a top-level `ArcGISApiKey` setting, so add it next to `GeoBlazor` in the gitignored

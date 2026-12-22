@@ -9,7 +9,7 @@
 
 <div class="fleet-map" aria-label="Fleet map. Select a marker or use the vehicle list.">
     <MapView @ref="_view" Style="height: 100%; width: 100%;" Longitude="-75.345" Latitude="41.082" Zoom="12"
-             OnViewRendered="MapInitialized" OnClick="SelectAtPoint" OnExtentChanged="ExtentChanged"
+             OnViewRendered="MapInitialized" OnViewClick="SelectAtPoint" OnExtentChanged="ExtentChanged"
              OnJavascriptErrorHandler="MapJavascriptFailed" OnExceptionHandler="MapExceptionFailed">
         <Map>
             @if (UseImageryBasemap)
@@ -367,7 +367,7 @@
         if (additions.Length + updates.Length + removals.Length == 0) return;
 
         long start = Stopwatch.GetTimestamp();
-        FeatureEditsResult result = await _vehicleLayer!.ApplyEdits(new FeatureEdits
+        EditsResult result = await _vehicleLayer!.ApplyEdits(new EditingEdits
         {
             AddFeatures = additions,
             UpdateFeatures = updates,
@@ -412,7 +412,7 @@
             _graphicIds.Add(vehicle.VehicleId, id);
         }
 
-        // Core 4.6.2 replaces in-memory Source entries by Graphic.Id, not the feature's OID.
+        // GeoBlazor replaces in-memory Source entries by Graphic.Id, not the feature's OID.
         int? objectId = _featureIdentities.Contains(vehicle.VehicleId)
             ? _featureIdentities.GetObjectId(vehicle.VehicleId)
             : null;
@@ -516,7 +516,7 @@
         {
             var hits = await _view.HitTest(click, new HitTestOptions { IncludeByGeoBlazorId = [_vehicleLayer.Id] });
             if (_disposed) return;
-            // The include filter establishes layer ownership; Core 4.6.2 can omit GraphicHit.LayerId.
+            // The include filter establishes layer ownership; a GraphicHit may omit LayerId.
             GraphicHit? hit = hits?.Results.OfType<GraphicHit>().FirstOrDefault();
             // A graphic without an oid attribute is an ordinary miss, not a failure.
             if (hit is not null
@@ -535,8 +535,8 @@
     }
 
     /// <summary>Reads the extent directly where no extent-changed event fires: the first settled view,
-    /// and after a programmatic GoTo, which Core 4.6.2 runs with its extent notifications switched
-    /// off. A failed read is not a map failure; the next pan or zoom reports the extent anyway.</summary>
+    /// and after a programmatic GoTo, which may run without emitting an extent-changed event. A failed
+    /// read is not a map failure; the next pan or zoom reports the extent anyway.</summary>
     private async Task ReportCurrentExtent()
     {
         if (ViewExtentChanged is null || _view is null) return;
@@ -577,17 +577,22 @@
         await EditFailed.InvokeAsync(message);
     }
 
-    private readonly Field[] _fields = [new(FieldType.Oid, "oid", "Vehicle ID"),
-        new(FieldType.String, "vehicle", "Vehicle"), new(FieldType.Double, "speedKph", "Speed (km/h)"),
-        new(FieldType.String, "route", "Route"), new(FieldType.String, "status", "Status")];
+    private readonly Field[] _fields =
+    [
+        new(name: "oid", alias: "Vehicle ID", editable: false, nullable: false) { Type = FieldType.Oid },
+        new(name: "vehicle", alias: "Vehicle") { Type = FieldType.String },
+        new(name: "speedKph", alias: "Speed (km/h)") { Type = FieldType.Double },
+        new(name: "route", alias: "Route") { Type = FieldType.String },
+        new(name: "status", alias: "Status") { Type = FieldType.String }
+    ];
     private readonly UniqueValueRenderer _statusRenderer = new(field: "status", uniqueValueInfos:
     [
-        new(value: "Moving", label: "Live / moving", symbol: new SimpleMarkerSymbol(color: new MapColor("#087F78"),
+        new(Value: "Moving", Label: "Live / moving", Symbol: new SimpleMarkerSymbol(color: new MapColor("#087F78"),
             size: 9, outline: new Outline(color: new MapColor("white"), width: 1))),
-        new(value: "Idle", label: "Idle", symbol: new SimpleMarkerSymbol(color: new MapColor("#52665F"),
+        new(Value: "Idle", Label: "Idle", Symbol: new SimpleMarkerSymbol(color: new MapColor("#52665F"),
             size: 9, style: SimpleMarkerSymbolStyle.Square,
             outline: new Outline(color: new MapColor("white"), width: 1))),
-        new(value: "Stale", label: "Stale", symbol: new SimpleMarkerSymbol(color: new MapColor("#D98218"),
+        new(Value: "Stale", Label: "Stale", Symbol: new SimpleMarkerSymbol(color: new MapColor("#D98218"),
             size: 11, style: SimpleMarkerSymbolStyle.Diamond,
             outline: new Outline(color: new MapColor("#182724"), width: 1)))
     ]);

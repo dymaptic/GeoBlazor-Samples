@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using FleetDashboard.Client;
-using dymaptic.GeoBlazor.Core;
+using dymaptic.GeoBlazor;
 using FleetDashboard.Client.Streaming;
 using Microsoft.AspNetCore.SignalR.Client;
 

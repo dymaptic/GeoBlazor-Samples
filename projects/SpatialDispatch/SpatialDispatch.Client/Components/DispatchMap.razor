@@ -56,7 +56,7 @@
 
     @* The ArcGIS Legend widget describes the GeoJSON layers from their renderers. The job marker,
        recommended technician, and route are client-side graphics on the Dispatch layer, which a
-       layer-renderer legend cannot describe, so they get the Pro GraphicsLegendWidget instead. Both
+       layer-renderer legend cannot describe, so they get the GraphicsLegendWidget instead. Both
        are positioned by the view, so neither can drift into GeoBlazor's top-right branding. *@
     <LegendWidget Position="OverlayPosition.BottomRight" />
     <GraphicsLegendWidget Position="OverlayPosition.BottomLeft"
@@ -198,7 +198,7 @@
             SimpleLineSymbol lineSymbol = new(
                 RouteColor,
                 4,
-                Route.IsFallback ? SimpleLineSymbolStyle.ShortDash : SimpleLineSymbolStyle.Solid);
+                Route.IsFallback ? LineStyle.ShortDash : LineStyle.Solid);
 
             string routeLabel = Route.IsFallback ? "Straight-line route" : "Road route";
 

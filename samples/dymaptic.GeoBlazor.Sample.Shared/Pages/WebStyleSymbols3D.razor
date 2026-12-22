@@ -11,8 +11,8 @@
     deep green by their stored carbon. Click any tree to open its popup.
 </p>
 
-<SceneView Theme="@LayoutService.Theme" Class="map-view" Longitude="@CenterLongitude" Latitude="@CenterLatitude"
-           Tilt="60" Zoom="17">
+<SceneView Theme="@LayoutService.Theme" Class="map-view" Longitude="@CameraLongitude" Latitude="@CameraLatitude"
+           Tilt="60" ZIndex="@CameraElevationMeters">
     <Map Ground="@("world-elevation")">
         <Basemap>
             <BasemapStyle Name="BasemapStyleName.ArcgisImageryStandard" />
@@ -46,6 +46,12 @@
 
     private const double CenterLongitude = -82.4411;
     private const double CenterLatitude = 35.6122;
+
+    // The camera sits about 580 m south of the tree inventory at 1150 m elevation (about 500 m above the local
+    // terrain) and tilts 60 degrees north, so the stand of trees is framed instead of viewed from directly over it.
+    private const double CameraLongitude = CenterLongitude;
+    private const double CameraLatitude = CenterLatitude - 0.0052;
+    private const double CameraElevationMeters = 1150;
 
     public override List<NavMenu.PageLink> PageLinks =>
     [

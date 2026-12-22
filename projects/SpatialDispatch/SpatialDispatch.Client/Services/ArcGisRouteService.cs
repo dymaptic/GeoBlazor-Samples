@@ -1,15 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
-using dymaptic.GeoBlazor.Core.Components;
-using dymaptic.GeoBlazor.Core.Components.Geometries;
-using dymaptic.GeoBlazor.Core.Model;
-using dymaptic.GeoBlazor.Pro.Components;
-using dymaptic.GeoBlazor.Pro.Model;
-using dymaptic.GeoBlazor.Pro.Results;
+using dymaptic.GeoBlazor.Components;
+using dymaptic.GeoBlazor.Components.Geometries;
+using dymaptic.GeoBlazor.Components.Logic;
+using dymaptic.GeoBlazor.Model;
+using dymaptic.GeoBlazor.Results;
 using Microsoft.Extensions.Logging;
 using SpatialDispatch.Shared.Contracts;
 using SpatialDispatch.Shared.Demo;
 using SpatialDispatch.Shared.Services;
-using GeoBlazorPoint = dymaptic.GeoBlazor.Core.Components.Geometries.Point;
+using GeoBlazorPoint = dymaptic.GeoBlazor.Components.Geometries.Point;
 
 namespace SpatialDispatch.Client.Services;
 
@@ -77,10 +76,7 @@ public sealed class ArcGisRouteService(
                 }
             };
 
-            // Solve takes no cancellation token, so a canceled request is observed here rather than
-            // interrupted. The call is one short round trip against a single route, which is why that is
-            // acceptable instead of worth wrapping.
-            result = await routeService.Solve(routeUrl, parameters);
+            result = await routeService.Solve(routeUrl, parameters, cancellationToken: cancellationToken);
         }
         catch (Exception ex)
         {

@@ -1,7 +1,7 @@
 # Spatial Dispatch
 
 A field-service dispatch board for a fictional company in the Scranton–Wilkes-Barre area, built with
-[GeoBlazor](https://www.geoblazor.com) Pro and SQL Server spatial data. It answers one question: which
+[GeoBlazor](https://www.geoblazor.com) and SQL Server spatial data. It answers one question: which
 service territory covers this customer, and which available technician assigned there is closest?
 
 The sample's claim is that a spatial value is just a data type. A territory boundary and a job location sit
@@ -20,9 +20,9 @@ are ordinary Entity Framework Core LINQ.
 
 ## Requirements
 
-- .NET 10 SDK
+- .NET 11 SDK
 - Docker, for the SQL Server container in `compose.yaml`
-- A GeoBlazor Pro license key
+- A GeoBlazor registration key (free, optional: without one the map shows a registration message)
 
 ## Configuring the connection string
 
@@ -58,24 +58,24 @@ a login error rather than a connection error.
 launch profiles set. A host outside Development supplies the connection string through the
 `ConnectionStrings__DispatchDatabase` environment variable instead. With neither in place, the host stops at
 startup with a message naming both routes. This file is on the host, never under the client's `wwwroot`, so
-the credential is not downloaded to the browser the way the Pro key is.
+the credential is not downloaded to the browser the way the registration key is.
 
-## Configuring the Pro key
+## Configuring the registration key
 
-The map is drawn by GeoBlazor Pro, which needs a license key. No key is committed here. Copy the template
-and paste your key into the copy:
+The map is drawn by GeoBlazor, which prints a registration message until it sees a free registration key (a
+legacy license key is also accepted). No key is committed here. Copy the template and paste your key into
+the copy:
 
 ```bash
 cp projects/SpatialDispatch/SpatialDispatch.Client/wwwroot/appsettings.Development.json.template \
    projects/SpatialDispatch/SpatialDispatch.Client/wwwroot/appsettings.Development.json
 ```
 
-`appsettings.Development.json` is gitignored. Set `GeoBlazor:LicenseKey` in it.
+`appsettings.Development.json` is gitignored. Set `GeoBlazor:RegistrationKey` in it (the legacy
+`GeoBlazor:LicenseKey` name is still accepted).
 
-A free Core registration key does not work here. GeoBlazor accepts a Core key only in a project that
-references `dymaptic.GeoBlazor.Core` directly, and this one references `dymaptic.GeoBlazor.Pro`, which brings
-Core in transitively. With no key, the map panel shows GeoBlazor's own message asking for one, and
-everything beside it still works: the dispatch answer, the candidate list, and assignment.
+A missing key never stops the application: GeoBlazor writes the registration message and keeps running, and
+everything beside the map still works — the dispatch answer, the candidate list, and assignment.
 
 The client is WebAssembly, so everything under its `wwwroot` is downloaded by the browser. Keep the key in
 the gitignored file rather than in a committed one. The client reads `appsettings.Development.json` only in
@@ -84,20 +84,20 @@ the Development environment, which the server's default profile sets.
 ## Optional: road routing
 
 Routing is the one part of the application that needs a network credential, and it runs after the database
-has already chosen the technician, so it never changes the recommendation. Add an ArcGIS API key beside the
-license key:
+has already chosen the technician, so it never changes the recommendation. Add an ArcGIS API key (beside
+the registration key, if you set one):
 
 ```json
 {
-  "GeoBlazor": { "LicenseKey": "YOUR_PRO_LICENSE_KEY" },
+  "GeoBlazor": { "RegistrationKey": "YOUR_GEOBLAZOR_REGISTRATION_KEY" },
   "ArcGISApiKey": "YOUR_ARCGIS_API_KEY"
 }
 ```
 
 `ArcGISApiKey` is GeoBlazor's own top-level convention, so the map and the route service read the same key.
 Treat it as public: this is WebAssembly, so the browser can read it. Restrict it to the routing privilege
-and to approved origins. Without both keys the map draws a dashed straight connector instead, and the
-recommendation is identical. Every routing failure degrades to that same line.
+and to approved origins. Without an ArcGIS API key the map draws a dashed straight connector instead, and
+the recommendation is identical. Every routing failure degrades to that same line.
 
 ## Running
 
@@ -175,7 +175,7 @@ of the suite still runs on a machine without Docker.
   blank wait on a cold load. The recommendation needs an interactive job selection, so it arrives only after
   the browser has taken over, and the map is held back until then too, which is what keeps the ArcGIS view
   from initializing twice.
-- **GeoBlazor Pro is pinned to the nuget.org release** (4.6.1), not a local build feed, so a cold clone
+- **GeoBlazor is pinned to the nuget.org 5.x release** (`5.*`), not a local build feed, so a cold clone
   restores on any machine.
 - **Spatial values are `geography`, not `geometry`.** That is what makes `STDistance` return meters instead
   of degrees. Every stored value carries SRID 4326.

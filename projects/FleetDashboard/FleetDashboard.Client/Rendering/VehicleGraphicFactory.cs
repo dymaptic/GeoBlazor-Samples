@@ -1,6 +1,6 @@
-using dymaptic.GeoBlazor.Core.Components;
-using dymaptic.GeoBlazor.Core.Components.Geometries;
-using dymaptic.GeoBlazor.Core.Model;
+using dymaptic.GeoBlazor.Components;
+using dymaptic.GeoBlazor.Components.Geometries;
+using dymaptic.GeoBlazor.Model;
 using FleetDashboard.Client.State;
 
 

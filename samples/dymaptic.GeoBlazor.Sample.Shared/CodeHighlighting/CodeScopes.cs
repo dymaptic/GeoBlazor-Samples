@@ -1,5 +1,6 @@
 using ColorCode.Common;
 using ColorCode.Styling;
+using Style = ColorCode.Styling.Style;
 
 namespace dymaptic.GeoBlazor.Sample.Shared.CodeHighlighting;
 

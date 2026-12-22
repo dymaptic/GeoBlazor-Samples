@@ -1,7 +1,7 @@
 using Bunit;
-using dymaptic.GeoBlazor.Core;
-using dymaptic.GeoBlazor.Core.Components.Geometries;
-using dymaptic.GeoBlazor.Core.Components.Views;
+using dymaptic.GeoBlazor;
+using dymaptic.GeoBlazor.Components.Geometries;
+using dymaptic.GeoBlazor.Components.Views;
 using FleetDashboard.Client.Components;
 using FleetDashboard.Client.Rendering;
 using FleetDashboard.Client.State;

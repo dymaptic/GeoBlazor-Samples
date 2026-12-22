@@ -1,8 +1,10 @@
-using dymaptic.GeoBlazor.Core;
-using dymaptic.GeoBlazor.Core.Components;
-using dymaptic.GeoBlazor.Core.Components.Geometries;
-using dymaptic.GeoBlazor.Core.Model;
-using dymaptic.GeoBlazor.Pro.Results;
+using dymaptic.GeoBlazor;
+using dymaptic.GeoBlazor.Components;
+using dymaptic.GeoBlazor.Components.Geometries;
+using dymaptic.GeoBlazor.Components.Logic;
+using dymaptic.GeoBlazor.Model;
+using dymaptic.GeoBlazor.Results;
+using dymaptic.GeoBlazor.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -134,17 +136,17 @@ public class ArcGisRouteServiceTests
     ///     A real <c>RouteService</c> over the given <see cref="IJSRuntime" />, built by hand because its
     ///     <c>Solve</c> method is concrete and non-virtual and so cannot be substituted directly.
     /// </summary>
-    private static dymaptic.GeoBlazor.Pro.Components.RouteService RealRouteServiceOver(IJSRuntime jsRuntime)
+    private static RouteService RealRouteServiceOver(IJSRuntime jsRuntime)
     {
         JsModuleManager jsModuleManager = new();
         IConfiguration configuration = new ConfigurationBuilder().Build();
         AuthenticationManager authenticationManager = new(jsRuntime, jsModuleManager, configuration);
 
-        return new dymaptic.GeoBlazor.Pro.Components.RouteService(
-            authenticationManager,
-            jsModuleManager,
+        return new RouteService(
             Substitute.For<IAppValidator>(),
-            jsRuntime);
+            jsRuntime,
+            jsModuleManager,
+            authenticationManager);
     }
 
     /// <summary>Whether the logger recorded a warning carrying an exception of type <typeparamref name="T"/>.</summary>
@@ -163,5 +165,5 @@ public class ArcGisRouteServiceTests
         new(null!, null!, null!, route, "Route", [], null!, null!, null!);
 
     private static RouteSolveResult SolveResult(IReadOnlyList<RouteResult> routeResults) =>
-        new([], [], [], [], routeResults);
+        new(RouteResults: routeResults);
 }

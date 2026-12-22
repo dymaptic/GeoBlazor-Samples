@@ -3,6 +3,7 @@ using ColorCode;
 using ColorCode.Common;
 using ColorCode.Compilation;
 using ColorCode.Parsing;
+using Scope = ColorCode.Parsing.Scope;
 
 namespace dymaptic.GeoBlazor.Sample.Shared.CodeHighlighting;
 

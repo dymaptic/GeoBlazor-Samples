@@ -15,7 +15,7 @@ builder.Services.AddRazorComponents()
 // pass reaches have to exist here as well: the board reads its data through SqlServerDispatchService and
 // its route through the straight-line fallback registered below. The map is the one component that cannot
 // render on the server, so DispatchBoard holds it back until the browser has taken over. That is what keeps
-// GeoBlazor, and the license key in the client's wwwroot/appsettings.Development.json, out of this process.
+// GeoBlazor, and the registration key in the client's wwwroot/appsettings.Development.json, out of this process.
 
 string connectionString = builder.Configuration.GetConnectionString("DispatchDatabase")
     ?? throw new InvalidOperationException(
