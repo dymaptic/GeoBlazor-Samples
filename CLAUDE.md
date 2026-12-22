@@ -75,6 +75,8 @@ Independent demo apps with varying .NET targets and hosting models. .NET target 
 | MuseumsOfChicago | Blazor Web App | `dymaptic.GeoBlazor` 5.* |
 | PointsOnAMapBlog | Blazor WASM | `dymaptic.GeoBlazor` 5.* |
 | SolarTracker | Blazor WASM | `dymaptic.GeoBlazor` 5.* |
+| FleetDashboard | Blazor Web App (Server + WASM) | `dymaptic.GeoBlazor` 5.* |
+| SpatialDispatch | Blazor Web App (Server + WASM) | `dymaptic.GeoBlazor` 5.* |
 | FieldAssetInspector | MAUI Embedding (BlazorWebView) | `dymaptic.GeoBlazor` (central version) |
 
 Each project's README names the older package version it was written against. ShipmentTracker needs `../dymaptic.Blazor.StateManagement`, which is not in this repository.

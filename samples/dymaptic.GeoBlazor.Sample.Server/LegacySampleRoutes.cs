@@ -92,7 +92,6 @@ public static class LegacySampleRoutes
     {
         ["/pro-widgets"] = $"{SampleRoutes.Prefix}/widgets",
         ["/pro-bookmarks"] = $"{SampleRoutes.Prefix}/bookmarks",
-        ["/web-style-symbols-3d"] = $"{SampleRoutes.Prefix}/web-style-symbols",
         ["/editor"] = $"{SampleRoutes.Prefix}/edit-feature-data",
         ["/token-refresh"] = SampleRoutes.Prefix
     };
