@@ -20,7 +20,7 @@ All vehicle data is simulated. There is no live vehicle feed and no external tel
 ## Requirements
 
 - .NET 11 SDK
-- A free GeoBlazor registration key from [licensing.dymaptic.com](https://licensing.dymaptic.com)
+- A free GeoBlazor registration key from [geoblazor.com/keys](https://geoblazor.com/keys)
 
 GeoBlazor's `MapView` calls a license check during initialization and throws without a key, so the
 map does not render until one is configured. An ArcGIS API key is optional: without one the map uses
