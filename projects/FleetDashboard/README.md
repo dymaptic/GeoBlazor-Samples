@@ -20,10 +20,10 @@ All vehicle data is simulated. There is no live vehicle feed and no external tel
 ## Requirements
 
 - .NET 11 SDK
-- A free GeoBlazor registration key from [geoblazor.com/keys](https://geoblazor.com/keys)
+- Optional: a free GeoBlazor registration key from [geoblazor.com/keys](https://geoblazor.com/keys)
 
-GeoBlazor's `MapView` calls a license check during initialization and throws without a key, so the
-map does not render until one is configured. An ArcGIS API key is optional: without one the map uses
+The map works without a registration key. GeoBlazor writes a reminder to the console until one is
+configured. An ArcGIS API key is also optional: without one the map uses
 an OpenStreetMap basemap, and with one it switches to Esri's imagery hybrid basemap (satellite with
 roads and labels) and offers a traffic layer. Map assets and basemap tiles require network access.
 
@@ -41,8 +41,7 @@ cp projects/FleetDashboard/FleetDashboard.Client/wwwroot/appsettings.Development
 Paste your key into `GeoBlazor:RegistrationKey` in the copy, then rebuild. The server serves client
 files from a build-time manifest, so a file created after the last build is not served until
 `dotnet build` (or a plain `dotnet run`) runs again. Restarting an already running `--no-build`
-server is not enough; the new file 404s and the client falls back to the "no registration key"
-error.
+server is not enough; the new file 404s and the client runs as if no key were configured.
 
 The client only reads `appsettings.Development.json` when it is running in the Development
 environment. Since .NET 10 that environment is fixed when the client is built, not read from the
@@ -106,7 +105,7 @@ cd publish
 
 `-p:WasmApplicationEnvironmentName=Development` keeps the published client in the Development
 environment so it still reads the registration key from `appsettings.Development.json`. Without it
-the client boots as Production and the map reports a missing registration key.
+the client boots as Production and GeoBlazor writes its registration reminder to the console.
 
 To compare ahead-of-time compilation, add `-p:RunAOTCompilation=true` (it needs the `wasm-tools`
 workload). On the stress preset it shortened a 500-truck edit from about 75 ms to about 54 ms, and
